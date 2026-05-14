@@ -9,6 +9,41 @@
   
   --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
   --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+
+  --color-primary-main: var(--primary-color);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-glow: var(--primary-glow);
+  --shadow-primary-glow: 0 10px 25px -5px var(--primary-glow);
+}
+
+:root {
+  --primary-color: #ef4444; /* Default Red 500 */
+  --primary-soft: rgba(239, 68, 68, 0.1);
+  --primary-glow: rgba(239, 68, 68, 0.4);
+}
+
+[data-theme='blue'] {
+  --primary-color: #3b82f6; /* Blue 500 */
+  --primary-soft: rgba(59, 130, 246, 0.1);
+  --primary-glow: rgba(59, 130, 246, 0.4);
+}
+
+[data-theme='emerald'] {
+  --primary-color: #10b981; /* Emerald 500 */
+  --primary-soft: rgba(16, 185, 129, 0.1);
+  --primary-glow: rgba(16, 185, 129, 0.4);
+}
+
+[data-theme='amber'] {
+  --primary-color: #f59e0b; /* Amber 500 */
+  --primary-soft: rgba(245, 158, 11, 0.1);
+  --primary-glow: rgba(245, 158, 11, 0.4);
+}
+
+[data-theme='purple'] {
+  --primary-color: #8b5cf6; /* Purple 500 */
+  --primary-soft: rgba(139, 92, 246, 0.1);
+  --primary-glow: rgba(139, 92, 246, 0.4);
 }
 
 @layer components {

@@ -1,12 +1,15 @@
-const CACHE_NAME = 'sama-records-v1';
+const CACHE_NAME = 'shield-records-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/favicon.ico'
+  '/src/main.tsx',
+  '/src/App.tsx',
+  '/src/index.css'
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(ASSETS_TO_CACHE);
@@ -25,18 +28,26 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only cache GET requests
   if (event.request.method !== 'GET') return;
 
-  // Don't cache API requests as they should come from the local server
-  if (event.request.url.includes('/api/')) return;
+  // For API calls, try network first, then fallback to a "cached" response if possible
+  // Although we handle API caching in the React components via localStorage
+  if (event.request.url.includes('/api/')) {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return new Response(JSON.stringify({ error: "offline", message: "You are currently offline." }), {
+          headers: { 'Content-Type': 'application/json' }
+        });
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
 
       return fetch(event.request).then((response) => {
-        // Don't cache if not a success response or if not from our origin
         if (!response || response.status !== 200 || response.type !== 'basic') {
           return response;
         }

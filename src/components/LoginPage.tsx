@@ -12,6 +12,14 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [systemConfig, setSystemConfig] = useState<any>(null);
+
+  React.useEffect(() => {
+    fetch("/api/config")
+      .then(res => res.json())
+      .then(data => setSystemConfig(data))
+      .catch(err => console.error("Config fetch error:", err));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,11 +63,15 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       >
         <div className="bg-slate-900/50 backdrop-blur-2xl border border-slate-800 rounded-[2.5rem] p-10 shadow-2xl">
           <div className="flex flex-col items-center text-center mb-10">
-            <div className="w-20 h-20 bg-red-600 rounded-3xl flex items-center justify-center shadow-2xl shadow-red-500/20 mb-6 group transition-transform hover:scale-110">
-              <ShieldAlert className="text-white w-10 h-10 group-hover:animate-pulse" />
+            <div className="w-20 h-20 bg-red-600 rounded-3xl flex items-center justify-center shadow-2xl shadow-red-500/20 mb-6 group transition-transform hover:scale-110 overflow-hidden">
+              {systemConfig?.logo ? (
+                <img src={systemConfig.logo} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <ShieldAlert className="text-white w-10 h-10 group-hover:animate-pulse" />
+              )}
             </div>
-            <h1 className="text-3xl font-black tracking-tight text-white mb-2">درع مكافحة المخدرات</h1>
-            <p className="text-[10px] uppercase tracking-[0.4em] text-red-500 font-bold mb-4">Anti-Drug Shield v2.0</p>
+            <h1 className="text-3xl font-black tracking-tight text-white mb-2">{systemConfig?.title || "درع مكافحة المخدرات"}</h1>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-red-500 font-bold mb-4">{systemConfig?.subtitle || "Anti-Drug Shield v2.0"}</p>
             <div className="h-px w-20 bg-slate-800" />
           </div>
 
