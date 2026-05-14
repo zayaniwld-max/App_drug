@@ -1,0 +1,267 @@
+{
+  "targets": [
+    {
+      "id": "1",
+      "name": "وليد الزياني",
+      "firstName": "وليد",
+      "lastName": "الزياني",
+      "nickname": "البارون",
+      "fatherName": "صالح بن علي",
+      "motherName": "فطومة بن رمضان",
+      "dob": "1985-06-15",
+      "idNumber": "07654321",
+      "eduLevel": "ثانوي",
+      "job": "عامل يومي / مهرب",
+      "address": "حي التضامن، تونس",
+      "usualPlaces": "المقاهي الشعبية، نقاط العبور الحدودية",
+      "status": "مطلوب للعدالة",
+      "role": "مزود (بارون)",
+      "location": "تونس الكبرى",
+      "nationality": "تونسي",
+      "network": "شبكة المتوسط (هيروين)",
+      "danger": "مرتفع",
+      "activity": "منذ 5 دقائق",
+      "addedDate": "2024-05-10",
+      "legalCases": [
+        {
+          "caseNumber": "124/2023",
+          "unit": "فرقة مكافحة المخدرات القرجاني",
+          "subject": "توريد مواد مخدرة"
+        },
+        {
+          "caseNumber": "88/2024",
+          "unit": "سرية حرس الحدود",
+          "subject": "اجتياز الحدود بصفة غير قانونية"
+        }
+      ],
+      "relationships": [
+        {
+          "targetId": "4",
+          "type": "توريد مخدرات"
+        },
+        {
+          "targetId": "7",
+          "type": "ترويج رقمي"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "name": "محمد القاسمي",
+      "firstName": "محمد",
+      "lastName": "القاسمي",
+      "nickname": "حمّة",
+      "fatherName": "علالة",
+      "motherName": "مبروكة",
+      "dob": "1992-03-22",
+      "idNumber": "09122334",
+      "eduLevel": "جامعي (منقطع)",
+      "job": "بدون عمل",
+      "address": "حي الأنس، صفاقس",
+      "status": "قيد الإيقاف",
+      "role": "منسق توزيع",
+      "location": "صفاقس",
+      "nationality": "تونسي",
+      "network": "شبكة الجنوب",
+      "danger": "متوسط",
+      "activity": "منذ 1 ساعة",
+      "addedDate": "2024-05-12",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "1",
+          "type": "توزيع"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "3",
+      "name": "أمين الطرابلسي",
+      "firstName": "أمين",
+      "lastName": "الطرابلسي",
+      "nickname": "الذيب",
+      "status": "تحت المراقبة",
+      "role": "غسيل أموال (مخدرات)",
+      "location": "سوسة",
+      "nationality": "ليبي",
+      "network": "شبكة الساحل",
+      "danger": "مرتفع",
+      "activity": "منذ 30 دقيقة",
+      "addedDate": "2024-05-05",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "5",
+          "type": "توزيع تجزئة"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "4",
+      "name": "كريم بن صالح",
+      "firstName": "كريم",
+      "lastName": "بن صالح",
+      "nickname": "كيمو",
+      "status": "مطلوب للعدالة",
+      "role": "ناقل (Couriers)",
+      "location": "بنزرت",
+      "nationality": "تونسي",
+      "network": "شبكة المتوسط (كوكايين)",
+      "danger": "متوسط",
+      "activity": "منذ 1 ساعة",
+      "addedDate": "2024-05-12",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "2",
+          "type": "نقاط تسليم"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "5",
+      "name": "سارة الماجري",
+      "firstName": "سارة",
+      "lastName": "الماجري",
+      "nickname": "اللّيدي",
+      "status": "تحت المراقبة",
+      "role": "مستهلك مصنف",
+      "location": "نابل",
+      "nationality": "تونسية",
+      "network": "شبكة الوطن القبلي",
+      "danger": "منخفض",
+      "activity": "منذ 2 ساعة",
+      "addedDate": "2024-05-01",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "1",
+          "type": "رصد ميداني"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "6",
+      "name": "مراد الفهري",
+      "firstName": "مراد",
+      "lastName": "الفهري",
+      "nickname": "الصحراوي",
+      "status": "مطلوب للعدالة",
+      "role": "تهريب عابر للحدود",
+      "location": "القصرين",
+      "nationality": "تونسي",
+      "network": "شبكة الحدود (حبوب)",
+      "danger": "مرتفع",
+      "activity": "منذ 15 دقيقة",
+      "addedDate": "2024-05-11",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "1",
+          "type": "تهريب عابر"
+        },
+        {
+          "targetId": "4",
+          "type": "طرق إمداد"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "7",
+      "name": "الهادي بالشيخ",
+      "firstName": "الهادي",
+      "lastName": "بالشيخ",
+      "nickname": "بروفيسور",
+      "status": "قيد الإيقاف",
+      "role": "ترويج رقمي",
+      "location": "تونس",
+      "nationality": "تونسي",
+      "network": "المنصات المشبوهة",
+      "danger": "متوسط",
+      "activity": "منذ 3 ساعات",
+      "addedDate": "2024-04-20",
+      "legalCases": [],
+      "relationships": [
+        {
+          "targetId": "2",
+          "type": "دفع إلكتروني"
+        }
+      ],
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    }
+  ],
+  "reports": [
+    {
+      "id": "1",
+      "title": "تقرير رصد شحنة كوكايين مخبأة",
+      "date": "2024-05-13",
+      "type": "مداهمة",
+      "status": "سري للغاية",
+      "priority": "high",
+      "content": "تم رصد تحركات مشبوهة في منطقة بنزرت تشير إلى محاولة إدخال كمية من الكوكايين عبر البحر. الفرق الميدانية في حالة تأهب قصوى.",
+      "author": "فرقة مكافحة المخدرات",
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "title": "تحليل التحويلات المالية للمروجين",
+      "date": "2024-05-12",
+      "type": "استخباراتي",
+      "status": "سري",
+      "priority": "medium",
+      "content": "تحليل الحسابات البنكية لبعض الأسماء المشبوهة كشف عن تحويلات مالية ضخمة من الخارج. يرجى المتابعة الدقيقة.",
+      "author": "التحقيق المالي",
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "3",
+      "title": "قائمة بؤر الترويج السوداء - بنزرت",
+      "date": "2024-05-11",
+      "type": "ميداني",
+      "status": "سري للغاية",
+      "priority": "high",
+      "content": "تم تحديد 5 نقاط تجمع رئيسية للمروجين في مدينة بنزرت. التقرير المرفق يحتوي على صور وإحداثيات دقيقة.",
+      "author": "الأمن الوطني",
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    },
+    {
+      "id": "4",
+      "title": "تحديث سجل المستهلكين الخاضعين للعلاج",
+      "date": "2024-05-10",
+      "type": "إحصائي",
+      "status": "عادي",
+      "priority": "low",
+      "content": "ارتفاع بنسبة 5% في عدد المتقدمين للعلاج الطوعي خلال الشهر الماضي. هناك حاجة لزيادة عدد الأسرة في المراكز المختصة.",
+      "author": "الصحة / الأمن",
+      "createdAt": "2026-05-14T00:00:00.000Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "admin-1",
+      "username": "admin",
+      "password": "123",
+      "fullName": "العقيد محمد علي",
+      "role": "مدير المصلحة المركزية",
+      "status": "active",
+      "createdAt": "2024-01-01T08:00:00.000Z"
+    }
+  ],
+  "logs": [],
+  "config": {
+    "title": "منظومة سماء للاستعلام المركزي",
+    "subtitle": "الإدارة الفرعية لمكافحة المخدرات",
+    "logo": "https://img.freepik.com/free-vector/shield-with-eagle-logo_23-2148197725.jpg",
+    "themeColor": "#1a1a1a",
+    "securityLevel": "قُصوى (Zone Alpha)",
+    "autoBackup": true,
+    "notifications": true,
+    "region": "ثكنة القرجاني - تونس"
+  }
+}

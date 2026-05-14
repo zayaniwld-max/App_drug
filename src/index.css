@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", "Tahoma", "Arial", "Cairo", "Simplified Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", "Georgia", "Times New Roman", "Simplified Arabic", serif;
+  --color-editorial-bg: #fdfdfb;
+  --color-editorial-text: #121212;
+  --color-editorial-border: #e2e2e0;
+  
+  --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+  --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+}
+
+@layer components {
+  .dossier-label {
+    @apply text-[9px] uppercase font-bold tracking-[0.2em] text-gray-400 block pr-1 mb-1;
+  }
+  
+  .stats-plate {
+    @apply bg-white border border-editorial-border p-6 shadow-soft hover:shadow-premium transition-all duration-500 overflow-hidden relative;
+  }
+}
+
+@layer base {
+  body {
+    @apply antialiased text-editorial-text bg-editorial-bg;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.premium-card {
+  @apply bg-white border border-editorial-border shadow-soft hover:shadow-premium transition-all duration-300;
+}
+
+.glass-panel {
+  @apply bg-white/70 backdrop-blur-md border border-white/20;
+}
+
+.input-modern {
+  @apply w-full border-b border-editorial-border py-2 focus:border-editorial-text focus:outline-none bg-transparent transition-all;
+}
+
+.tab-active {
+  @apply relative text-editorial-text after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-editorial-text;
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-editorial-border/60 hover:bg-editorial-text/40 transition-colors rounded-full;
+  }
+}
+
+/* Global scrollbar for webkit browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8f8f7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d1cf;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #1a1a1a;
+}
