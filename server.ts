@@ -153,6 +153,19 @@ app.delete("/api/reports/:id", (req, res) => {
 });
 
 // User Management API
+app.post("/api/login", (req, res) => {
+  const { username, password } = req.body;
+  const data = readDB();
+  const user = data.users.find((u: any) => u.username === username && u.password === password);
+  
+  if (user) {
+    const { password, ...userWithoutPassword } = user;
+    res.json({ success: true, user: userWithoutPassword });
+  } else {
+    res.status(401).json({ success: false, message: "بيانات الدخول غير صحيحة" });
+  }
+});
+
 app.get("/api/users", (req, res) => {
   try {
     const data = readDB();

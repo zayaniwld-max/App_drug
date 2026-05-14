@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
+import LoginPage from "./components/LoginPage";
 import { 
   Users, 
   Share2, 
@@ -682,6 +683,29 @@ const TunisiaMap = ({ targets }: { targets: any[] }) => {
 };
 
 export default function App() {
+  const [user, setUser] = useState<any>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem("shield-auth-user");
+    if (savedUser) {
+      setUser(JSON.parse(savedUser));
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleLogin = (userData: any) => {
+    setUser(userData);
+    setIsAuthenticated(true);
+    localStorage.setItem("shield-auth-user", JSON.stringify(userData));
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setIsAuthenticated(false);
+    localStorage.removeItem("shield-auth-user");
+  };
+
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [activeSettingsTab, setActiveSettingsTab] = useState("الملف الشخصي");
   const [networkView, setNetworkView] = useState("graph");
@@ -690,6 +714,7 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState("الكل");
   const [targets, setTargets] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Settings State
@@ -730,17 +755,34 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (user) {
+      setSettings(prev => ({
+        ...prev,
+        profile: {
+          name: user.fullName,
+          email: `${user.username}@intel.agency`,
+          badgeNumber: user.badgeNumber || "N/A",
+          rank: user.role
+        }
+      }));
+    }
+  }, [user]);
+
+  useEffect(() => {
     const fetchData = async () => {
       try {
-        const [targetsRes, reportsRes] = await Promise.all([
+        const [targetsRes, reportsRes, usersRes] = await Promise.all([
           fetch("/api/targets"),
-          fetch("/api/reports")
+          fetch("/api/reports"),
+          fetch("/api/users")
         ]);
         const targetsData = await targetsRes.json();
         const reportsData = await reportsRes.json();
+        const usersData = await usersRes.json();
         
         setTargets(targetsData);
         setReports(reportsData);
+        setUsers(usersData);
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {
@@ -1026,6 +1068,10 @@ export default function App() {
     { name: "الإعدادات", id: "Settings", icon: Settings },
   ];
 
+  if (!isAuthenticated) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
   return (
     <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-red-500/30">
       {/* HEADER */}
@@ -1073,6 +1119,14 @@ export default function App() {
           <button className="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center relative hover:bg-slate-800 transition-all">
             <Bell className="w-5 h-5 text-slate-400" />
             <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-slate-900" />
+          </button>
+
+          <button 
+            onClick={handleLogout}
+            className="h-11 px-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 hover:text-red-400 hover:border-red-500/30 transition-all flex items-center gap-2"
+          >
+            <Lock className="w-4 h-4" />
+            خروج
           </button>
         </div>
       </header>
@@ -2282,6 +2336,7 @@ export default function App() {
                         {[
                           { name: 'الملف الشخصي', icon: User },
                           { name: 'الأمن والحماية', icon: Lock },
+                          ...(user?.role === 'مدير النظام' ? [{ name: 'إدارة المستخدمين', icon: Users }] : []),
                           { name: 'قواعد البيانات', icon: Database },
                           { name: 'التنبيهات', icon: Bell },
                           { name: 'المظهر', icon: LayoutDashboard }
@@ -2440,6 +2495,98 @@ export default function App() {
                                         <option value={60}>60 دقيقة</option>
                                      </select>
                                   </div>
+                              </div>
+                            </motion.div>
+                          )}
+
+                          {activeSettingsTab === "إدارة المستخدمين" && (
+                            <motion.div 
+                              key="users-st"
+                              initial={{ opacity: 0, x: 20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={{ opacity: 0, x: -20 }}
+                              className="bg-slate-900/50 border border-slate-800 rounded-[2.5rem] p-10 space-y-10 backdrop-blur-md"
+                            >
+                              <div className="flex items-center justify-between border-b border-white/5 pb-6">
+                                <div>
+                                  <h3 className="font-black text-xl text-white">إدارة حسابات المنظومة</h3>
+                                  <p className="text-slate-500 text-xs mt-1">إضافة، تعديل، وحذف صلاحيات الدخول للمستخدمين</p>
+                                </div>
+                                <button 
+                                  onClick={() => {
+                                    const username = window.prompt("إسم المستخدم الجديد:");
+                                    const password = window.prompt("كلمة المرور:");
+                                    const fullName = window.prompt("الإسم الكامل:");
+                                    const role = window.prompt("الرتبة / الدور:");
+                                    
+                                    if (username && password && fullName && role) {
+                                      fetch("/api/users", {
+                                        method: "POST",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ username, password, fullName, role, status: "active" })
+                                      }).then(res => res.json())
+                                        .then(newUser => setUsers([...users, newUser]));
+                                    }
+                                  }}
+                                  className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white text-xs font-black rounded-xl transition-all shadow-lg shadow-red-600/20"
+                                >
+                                  إضافة مستخدم جديد
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-4">
+                                {users.map((u) => (
+                                  <div key={u.id} className="group flex items-center justify-between p-6 bg-slate-950/50 rounded-3xl border border-white/5 hover:border-red-500/30 transition-all">
+                                    <div className="flex items-center gap-6">
+                                      <div className="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center text-slate-500">
+                                        <User className="w-6 h-6" />
+                                      </div>
+                                      <div>
+                                        <h4 className="font-black text-white">{u.fullName} <span className="text-slate-500 font-medium text-xs">(@{u.username})</span></h4>
+                                        <div className="flex items-center gap-3 mt-1">
+                                          <span className="px-2 py-0.5 rounded-md bg-red-500/10 text-red-400 text-[10px] font-black border border-red-500/20">{u.role}</span>
+                                          <div className="flex items-center gap-1.5 ml-3">
+                                            <div className={`w-1.5 h-1.5 rounded-full ${u.status === 'active' ? 'bg-emerald-500' : 'bg-slate-600'}`} />
+                                            <span className="text-[10px] text-slate-500 font-bold uppercase">{u.status === 'active' ? 'نشط' : 'معطل'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <button 
+                                        onClick={() => {
+                                          const newPass = window.prompt("كلمة المرور الجديدة (اتركه فارغاً لعدم التغيير):");
+                                          const newRole = window.prompt("الدور / الرتبة الجديدة:", u.role);
+                                          const newStatus = window.prompt("الحالة (active/inactive):", u.status);
+                                          
+                                          const updateData: any = { role: newRole, status: newStatus };
+                                          if (newPass) updateData.password = newPass;
+
+                                          fetch(`/api/users/${u.id}`, {
+                                            method: "PUT",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify(updateData)
+                                          }).then(res => res.json())
+                                            .then(updated => setUsers(users.map(user => user.id === u.id ? updated : user)));
+                                        }}
+                                        className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-all"
+                                      >
+                                        <Edit className="w-4 h-4" />
+                                      </button>
+                                      <button 
+                                        onClick={() => {
+                                          if (window.confirm(`هل أنت متأكد من حذف حساب ${u.fullName}؟`)) {
+                                            fetch(`/api/users/${u.id}`, { method: "DELETE" })
+                                              .then(() => setUsers(users.filter(user => user.id !== u.id)));
+                                          }
+                                        }}
+                                        className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-red-500 transition-all"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             </motion.div>
                           )}
@@ -2617,8 +2764,28 @@ export default function App() {
 
                         <div className="flex gap-4">
                            <button 
-                            onClick={() => {
-                              alert('تم حفظ كافة الإعدادات بنجاح في السجل المحلي للمنظومة.');
+                            onClick={async () => {
+                              if (user) {
+                                try {
+                                  const response = await fetch(`/api/users/${user.id}`, {
+                                    method: "PUT",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ fullName: settings.profile.name, role: settings.profile.rank })
+                                  });
+                                  if (response.ok) {
+                                    const updatedUser = await response.json();
+                                    setUser(updatedUser);
+                                    localStorage.setItem("user", JSON.stringify(updatedUser));
+                                    alert('تم حفظ كافة الإعدادات بنجاح في السجل الفني المركزي للمنظومة.');
+                                  } else {
+                                    alert('فشل الاتصال بالخادم الرئيسي. تم حفظ التغييرات محلياً في المتصفح فقط.');
+                                  }
+                                } catch (e) {
+                                  alert('خطأ في الشبكة. تم تأمين الإعدادات في الذاكرة المؤقتة للمتصفح.');
+                                }
+                              } else {
+                                alert('تم حفظ كافة الإعدادات بنجاح في السجل المحلي للمنظومة.');
+                              }
                             }}
                             className="flex-1 h-14 bg-red-600 hover:bg-red-500 text-white font-black rounded-2xl transition-all shadow-xl shadow-red-600/20 active:scale-95"
                            >
