@@ -257,7 +257,7 @@
   "config": {
     "title": "منظومة سماء للاستعلام المركزي",
     "subtitle": "الإدارة الفرعية لمكافحة المخدرات",
-    "logo": "https://img.freepik.com/free-vector/shield-with-eagle-logo_23-2148197725.jpg",
+    "logo": "/assets/logos/app_logo.png",
     "themeColor": "#1a1a1a",
     "securityLevel": "قُصوى (Zone Alpha)",
     "autoBackup": true,

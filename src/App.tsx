@@ -46,9 +46,9 @@ import 'leaflet.heat';
 // @ts-ignore
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  iconRetinaUrl: '/assets/icons/marker-icon.png',
+  iconUrl: '/assets/icons/marker-icon.png',
+  shadowUrl: '/assets/icons/marker-shadow.png',
 });
 import { 
   BarChart, 
@@ -3339,8 +3339,8 @@ export default function App() {
                     <Printer className="w-6 h-6 text-primary-main" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-text-app">خيارات طباعة التقرير</h3>
-                    <p className="text-xs text-text-dim mt-1">حدد المعلومات التي ترغب في إدراجها في التقرير الرسمي</p>
+                    <h3 className="text-xl font-black text-text-app">توليد التقرير الرسمي</h3>
+                    <p className="text-xs text-text-dim mt-1">تخصيص محتوى الوثيقة الرسمية المستخرجة من المنظومة</p>
                   </div>
                 </div>
                 <button 
@@ -3354,12 +3354,12 @@ export default function App() {
               <div className="p-8 space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   {[
-                    { id: 'includePhoto', label: 'إدراج الصورة الشخصية', icon: User },
-                    { id: 'includeDetails', label: 'إدراج التفاصيل الشخصية', icon: Info },
-                    { id: 'includeRelations', label: 'إدراج شبكة العلاقات', icon: Share2 },
-                    { id: 'includeHistory', label: 'إدراج السوابق العدلية', icon: FileText },
-                    { id: 'includeLocation', label: 'إدراج المواقع الجغرافية', icon: MapPin },
-                    { id: 'includeDanger', label: 'إدراج مستوى الخطورة', icon: ShieldAlert },
+                    { id: 'includePhoto', label: 'تضمين المعرف البصري', icon: User },
+                    { id: 'includeDetails', label: 'تضمين السجل المهني', icon: Info },
+                    { id: 'includeRelations', label: 'تضمين شبكة العلاقات', icon: Share2 },
+                    { id: 'includeHistory', label: 'تضمين السوابق والتدابير', icon: FileText },
+                    { id: 'includeLocation', label: 'تضمين الاحداثيات الجغرافية', icon: MapPin },
+                    { id: 'includeDanger', label: 'تضمين مؤشر التهديد', icon: ShieldAlert },
                   ].map((option) => (
                     <button
                       key={option.id}
@@ -3377,14 +3377,14 @@ export default function App() {
                 </div>
 
                 <div className="bg-bg-app/50 p-4 rounded-2xl border border-dashed border-border-app">
-                  <p className="text-[10px] text-text-dim font-bold uppercase tracking-widest mb-3">إحصائيات التقرير الحالي</p>
+                  <p className="text-[10px] text-text-dim font-bold uppercase tracking-widest mb-3">ملخص البيانات المختارة</p>
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-text-app">عدد السجلات المختارة:</span>
-                    <span className="text-primary-main">{filteredTargets.length} ملف</span>
+                    <span className="text-text-app">عدد الأهداف المدرجة:</span>
+                    <span className="text-primary-main">{filteredTargets.length} ملف استخباراتي</span>
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold mt-2">
-                    <span className="text-text-app">الفلترة الحالية:</span>
-                    <span className="text-text-dim">{roleFilter === 'الكل' ? 'جميع الأدوار' : roleFilter} / {statusFilter}</span>
+                    <span className="text-text-app">نطاق الفلترة:</span>
+                    <span className="text-text-dim">{roleFilter === 'الكل' ? 'كافة الأدوار' : roleFilter} | {statusFilter === 'الكل' ? 'كافة الوضعيات' : statusFilter}</span>
                   </div>
                 </div>
               </div>
@@ -3414,62 +3414,88 @@ export default function App() {
 
       {/* HIDDEN PRINT CONTENT */}
       <div className="print-only" dir="rtl">
-        <div className="report-header">
-           <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>{systemConfig?.title || "درع مكافحة المخدرات"}</h1>
-           <p style={{ fontSize: '12px', letterSpacing: '4px', textTransform: 'uppercase' }}>{systemConfig?.subtitle || "Anti-Drug Shield v2.5"}</p>
-           <p style={{ marginTop: '10px', fontSize: '14px' }}>تقرير فني رقم: {new Date().getTime().toString().slice(-6)} / {new Date().toLocaleDateString('ar-TN')}</p>
-           <div style={{ marginTop: '10px', fontSize: '12px', color: '#666' }}>
-             الموضوع: قائمة المتورطين (الفلترة: {roleFilter} - {statusFilter})
+        <div className="report-header" style={{ position: 'relative', borderBottom: '2px solid #000', paddingBottom: '20px', marginBottom: '30px' }}>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <div style={{ textAlign: 'right' }}>
+                 <p style={{ fontSize: '14px', fontWeight: 'bold', margin: '0 0 5px 0' }}>الجمهورية التونسية</p>
+                 <p style={{ fontSize: '12px', margin: '0 0 3px 0' }}>وزارة الداخليـة</p>
+                 <p style={{ fontSize: '12px', margin: 0 }}>الإدارة العامة للمصالح المختصة</p>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                 <img src={systemConfig?.logo || "/assets/logos/app_logo.png"} alt="Logo" style={{ width: '80px', height: '80px', objectFit: 'contain' }} />
+              </div>
+              <div style={{ textAlign: 'left', minWidth: '150px' }}>
+                 <p style={{ fontSize: '11px', fontWeight: 'bold' }}>رقم: {new Date().getTime().toString().slice(-8)} / {new Date().getFullYear()}</p>
+                 <p style={{ fontSize: '11px' }}>تاريخ: {new Date().toLocaleDateString('ar-TN')}</p>
+              </div>
+           </div>
+           
+           <h1 style={{ fontSize: '22px', fontWeight: 'black', textAlign: 'center', margin: '20px 0 10px 0' }}>{systemConfig?.title || "منظومة الاستعلام المركزي"}</h1>
+           <p style={{ fontSize: '14px', fontWeight: 'bold', textAlign: 'center', color: '#ef4444', margin: '0 0 20px 0', textDecoration: 'underline' }}>سـري جـداً / محجـر تداوله</p>
+           
+           <div style={{ marginTop: '20px', fontSize: '12px', padding: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+              <strong style={{ marginLeft: '10px' }}>الموضوع:</strong> كشف المتورطين المرصودين (المعايير: {roleFilter} - {statusFilter})
            </div>
         </div>
 
-        <table className="report-table">
+        <table className="report-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr>
-              {printOptions.includePhoto && <th>الصورة</th>}
-              <th>الاسم واللقب</th>
-              {printOptions.includeDetails && <th>الدور / المهنة</th>}
-              {printOptions.includeLocation && <th>الموقع</th>}
-              <th>الحالة القانونية</th>
-              {printOptions.includeDanger && <th>درجة الخطورة</th>}
-              {printOptions.includeRelations && <th>الارتباطات</th>}
+            <tr style={{ backgroundColor: '#f1f5f9' }}>
+               <th style={{ width: '3%', textAlign: 'center', padding: '8px', border: '1px solid #cbd5e1' }}>#</th>
+              {printOptions.includePhoto && <th style={{ width: '6%', padding: '8px', border: '1px solid #cbd5e1' }}>المعرف</th>}
+              <th style={{ width: '22%', padding: '8px', border: '1px solid #cbd5e1' }}>اسم الشهرة واللقب</th>
+              {printOptions.includeDetails && <th style={{ width: '15%', padding: '8px', border: '1px solid #cbd5e1' }}>الدور العملياتي</th>}
+              {printOptions.includeLocation && <th style={{ width: '15%', padding: '8px', border: '1px solid #cbd5e1' }}>النطاق الجغرافي</th>}
+              <th style={{ width: '12%', padding: '8px', border: '1px solid #cbd5e1' }}>الوضعية الحالية</th>
+              {printOptions.includeDanger && <th style={{ width: '10%', padding: '8px', border: '1px solid #cbd5e1' }}>التهديد</th>}
+              {printOptions.includeRelations && <th style={{ width: '17%', padding: '8px', border: '1px solid #cbd5e1' }}>شبكة الارتباطات</th>}
             </tr>
           </thead>
           <tbody>
-            {filteredTargets.map(target => (
+            {filteredTargets.map((target, index) => (
               <tr key={target.id}>
+                <td style={{ textAlign: 'center', padding: '8px', border: '1px solid #cbd5e1', fontSize: '10px' }}>{index + 1}</td>
                 {printOptions.includePhoto && (
-                  <td>
-                    <div style={{ width: '40px', height: '40px', border: '1px solid #ccc', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyItems: 'center', fontSize: '14px', fontWeight: 'bold' }}>
+                  <td style={{ padding: '8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
+                    <div style={{ width: '35px', height: '35px', border: '1px solid #e2e8f0', borderRadius: '4px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 'bold', color: '#64748b' }}>
                       {target.name?.charAt(0)}
                     </div>
                   </td>
                 )}
-                <td>
-                  <strong>{target.name}</strong>
-                  {target.nickname && <div style={{ fontSize: '10px', color: '#666' }}>الكنية: {target.nickname}</div>}
+                <td style={{ padding: '8px', border: '1px solid #cbd5e1' }}>
+                  <div style={{ fontWeight: 'bold', fontSize: '12px' }}>{target.name}</div>
+                  {target.nickname && <div style={{ fontSize: '10px', color: '#64748b' }}>الكنية: {target.nickname}</div>}
                 </td>
                 {printOptions.includeDetails && (
-                  <td>
-                    <div>{target.role}</div>
-                    <div style={{ fontSize: '10px', color: '#777' }}>{target.job}</div>
+                  <td style={{ padding: '8px', border: '1px solid #cbd5e1', fontSize: '11px' }}>
+                    <div style={{ fontWeight: '600' }}>{target.role}</div>
+                    <div style={{ fontSize: '9px', color: '#94a3b8' }}>{target.job}</div>
                   </td>
                 )}
-                {printOptions.includeLocation && <td>{target.location || target.address}</td>}
-                <td>{target.status}</td>
+                {printOptions.includeLocation && <td style={{ padding: '8px', border: '1px solid #cbd5e1', fontSize: '11px' }}>{target.location || target.address}</td>}
+                <td style={{ padding: '8px', border: '1px solid #cbd5e1', fontSize: '11px', textAlign: 'center' }}>
+                   <div style={{ padding: '2px 6px', borderRadius: '4px', border: '1px solid #cbd5e1', display: 'inline-block' }}>
+                      {target.status}
+                   </div>
+                </td>
                 {printOptions.includeDanger && (
-                  <td>
-                    <span style={{ color: target.danger === 'مرتفع' ? 'red' : target.danger === 'متوسط' ? 'orange' : 'blue', fontWeight: 'bold' }}>
+                  <td style={{ padding: '8px', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '11px' }}>
+                    <span style={{ 
+                      color: target.danger === 'مرتفع' ? '#ef4444' : target.danger === 'متوسط' ? '#f59e0b' : '#3b82f6', 
+                      fontWeight: 'bold' 
+                    }}>
                       {target.danger}
                     </span>
                   </td>
                 )}
                 {printOptions.includeRelations && (
-                  <td>
-                    <div style={{ fontSize: '9px' }}>
-                      {target.relationships?.map((r: any, i: number) => (
-                        <div key={i}>- {targets.find(t => t.id === r.targetId)?.name} ({r.type})</div>
-                      )) || "بدون روابط"}
+                  <td style={{ padding: '8px', border: '1px solid #cbd5e1' }}>
+                    <div style={{ fontSize: '9px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      {target.relationships && target.relationships.length > 0 ? target.relationships.map((r: any, i: number) => (
+                        <div key={i} style={{ borderBottom: i < target.relationships.length - 1 ? '1px solid #f1f5f9' : 'none', paddingBottom: '2px' }}>
+                          • {targets.find(t => t.id === r.targetId)?.name?.split(' ')[0] || "مجهول"} ({r.type})
+                        </div>
+                      )) : <span style={{ color: '#94a3b8' }}>لا توجد روابط مباشرة</span>}
                     </div>
                   </td>
                 )}
@@ -3479,27 +3505,36 @@ export default function App() {
         </table>
 
         {printOptions.includeHistory && (
-          <div style={{ marginTop: '30px' }}>
-             <h3 style={{ borderBottom: '1px solid black', paddingBottom: '5px' }}>ملاحظات السوابق والتدابير</h3>
-             {filteredTargets.map(target => target.priorConvictions && (
-               <div key={target.id} style={{ marginTop: '10px', fontSize: '11px', borderBottom: '1px dashed #eee', paddingBottom: '10px' }}>
-                 <strong>{target.name}:</strong> {target.priorConvictions}
-               </div>
-             ))}
+          <div style={{ marginTop: '30px', pageBreakInside: 'avoid' }}>
+             <h3 style={{ fontSize: '14px', borderBottom: '1.5px solid black', paddingBottom: '5px', marginBottom: '15px' }}>ملاحظات السوابق والتدابير القانونية</h3>
+             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+               {filteredTargets.filter(t => t.priorConvictions).map(target => (
+                 <div key={target.id} style={{ fontSize: '10px', border: '1px solid #e2e8f0', padding: '10px', borderRadius: '4px', background: '#f8fafc' }}>
+                   <strong style={{ display: 'block', marginBottom: '5px', borderBottom: '1px solid #cbd5e1' }}>{target.name}:</strong> 
+                   {target.priorConvictions}
+                 </div>
+               ))}
+             </div>
           </div>
         )}
 
-        <div style={{ marginTop: '50px', display: 'flex', justifyContent: 'space-between' }}>
-           <div style={{ textAlign: 'center' }}>
-             <p>إمضاء المحقق المسؤول</p>
+        <div style={{ marginTop: '60px', display: 'flex', justifyContent: 'space-between', pageBreakInside: 'avoid' }}>
+           <div style={{ textAlign: 'center', width: '200px' }}>
+             <p style={{ fontSize: '12px', fontWeight: 'bold' }}>رئيس وحدة الأبحاث المختصة</p>
              <div style={{ height: '60px' }}></div>
-             <p>............................</p>
+             <p style={{ fontSize: '11px' }}>..........................................</p>
+             <p style={{ fontSize: '9px', color: '#94a3b8' }}>إمضاء المسؤول الأول</p>
            </div>
-           <div style={{ textAlign: 'center' }}>
-             <p>ختم الإدارة المركزية</p>
+           <div style={{ textAlign: 'center', width: '200px' }}>
+             <p style={{ fontSize: '12px', fontWeight: 'bold' }}>ختم الإدارة المركزيـة</p>
              <div style={{ height: '60px' }}></div>
-             <p>............................</p>
+             <p style={{ fontSize: '11px' }}>..........................................</p>
+             <p style={{ fontSize: '9px', color: '#94a3b8' }}>طابع المصلحة الفني</p>
            </div>
+        </div>
+
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderTop: '1px solid #eee', paddingTop: '5px', fontSize: '8px', color: '#94a3b8', textAlign: 'center' }}>
+          تحذير: هذا التقرير مخصص للاستخدام الرسمي فقط. تداول هذه الوثيقة خارج الأطر القانونية يعرض صاحبها للمساءلة العقابية.
         </div>
       </div>
 
