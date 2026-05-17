@@ -14,12 +14,43 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-glow: var(--primary-glow);
   --shadow-primary-glow: 0 10px 25px -5px var(--primary-glow);
+
+  --color-bg-app: var(--bg-main);
+  --color-bg-aside: var(--bg-sidebar);
+  --color-bg-top: var(--bg-header);
+  --color-bg-panel: var(--bg-card);
+  --color-text-app: var(--text-main);
+  --color-text-dim: var(--text-muted);
+  --color-border-app: var(--border-main);
+}
+
+div.map-layer-control {
+  background-color: #1e293b !important;
+  transition: background-color 0.3s ease;
 }
 
 :root {
   --primary-color: #ef4444; /* Default Red 500 */
   --primary-soft: rgba(239, 68, 68, 0.1);
   --primary-glow: rgba(239, 68, 68, 0.4);
+  
+  --bg-main: #f8fafc;
+  --bg-sidebar: #000000;
+  --bg-header: #ffffff;
+  --bg-card: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-main: #e2e8f0;
+}
+
+[data-mode='dark'] {
+  --bg-main: #020617;
+  --bg-sidebar: #000000;
+  --bg-header: #020617;
+  --bg-card: #0f172a;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-main: #1e293b;
 }
 
 [data-theme='blue'] {
@@ -108,4 +139,90 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #1a1a1a;
+}
+
+@media print {
+  body {
+    background-color: white !important;
+    color: black !important;
+    font-family: 'Cairo', sans-serif !important;
+  }
+  
+  /* Hide UI elements that shouldn't be printed */
+  aside, nav, .fixed, .no-print, button, .sidebar-link, header, .report-builder-panel {
+    display: none !important;
+  }
+
+  /* Make sure map and graph are visible during print */
+  .leaflet-container, svg.network-graph {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    height: 600px !important;
+    border: 1px solid #eee !important;
+    page-break-inside: avoid;
+  }
+  
+  /* Reset layout for print */
+  .printable-card {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    visibility: visible !important;
+    background: white !important;
+    color: black !important;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+  
+  .printable-card * {
+    visibility: visible !important;
+    color: black !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .report-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-top: 20px !important;
+    direction: rtl !important;
+  }
+
+  .report-table th, .report-table td {
+    border: 1px solid #ddd !important;
+    padding: 10px !important;
+    text-align: right !important;
+    font-size: 11px !important;
+    color: black !important;
+  }
+
+  .report-header {
+    text-align: center !important;
+    margin-bottom: 30px !important;
+    border-bottom: 2px solid black !important;
+    padding-bottom: 20px !important;
+  }
+
+  /* Force background colors to print if needed */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
+
+.print-only {
+  display: none;
 }

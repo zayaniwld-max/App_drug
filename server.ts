@@ -60,8 +60,9 @@ app.get("/api/targets", (req, res) => {
 
 app.post("/api/targets", (req, res) => {
   const data = readDB();
+  const { user: doneBy, ...targetData } = req.body;
   const newTarget = {
-    ...req.body,
+    ...targetData,
     id: Date.now().toString(),
     createdAt: new Date().toISOString(),
   };
@@ -73,6 +74,7 @@ app.post("/api/targets", (req, res) => {
     id: Date.now().toString(),
     action: "CREATE_TARGET",
     details: `إضافة هدف جديد: ${newTarget.firstName} ${newTarget.lastName}`,
+    user: doneBy || "Unknown",
     timestamp: new Date().toISOString(),
   };
   if (!data.logs) data.logs = [];
@@ -84,15 +86,17 @@ app.post("/api/targets", (req, res) => {
 
 app.put("/api/targets/:id", (req, res) => {
   const data = readDB();
+  const { user: doneBy, ...updatePayload } = req.body;
   const index = data.targets.findIndex((r: any) => r.id === req.params.id);
   if (index !== -1) {
-    data.targets[index] = { ...data.targets[index], ...req.body };
+    data.targets[index] = { ...data.targets[index], ...updatePayload };
     
     // Log Activity
     const log = {
       id: Date.now().toString(),
       action: "UPDATE_TARGET",
       details: `تعديل هدف: ${data.targets[index].firstName} ${data.targets[index].lastName}`,
+      user: doneBy || "Unknown",
       timestamp: new Date().toISOString(),
     };
     if (!data.logs) data.logs = [];
@@ -107,6 +111,7 @@ app.put("/api/targets/:id", (req, res) => {
 
 app.delete("/api/targets/:id", (req, res) => {
   const data = readDB();
+  const { user: doneBy } = req.body || {};
   const target = data.targets.find((r: any) => r.id === req.params.id);
   data.targets = data.targets.filter((r: any) => r.id !== req.params.id);
   
@@ -116,6 +121,7 @@ app.delete("/api/targets/:id", (req, res) => {
       id: Date.now().toString(),
       action: "DELETE_TARGET",
       details: `حذف هدف: ${target.firstName} ${target.lastName}`,
+      user: doneBy || "Unknown",
       timestamp: new Date().toISOString(),
     };
     if (!data.logs) data.logs = [];
@@ -160,6 +166,19 @@ app.post("/api/login", (req, res) => {
   
   if (user) {
     const { password, ...userWithoutPassword } = user;
+    
+    // Log Activity
+    const log = {
+      id: Date.now().toString(),
+      action: "LOGIN",
+      details: `تسجيل دخول المستخدم: ${user.fullName}`,
+      user: user.username,
+      timestamp: new Date().toISOString(),
+    };
+    if (!data.logs) data.logs = [];
+    data.logs.push(log);
+    writeDB(data);
+
     res.json({ success: true, user: userWithoutPassword });
   } else {
     res.status(401).json({ success: false, message: "بيانات الدخول غير صحيحة" });
@@ -184,6 +203,17 @@ app.post("/api/users", (req, res) => {
   };
   if (!data.users) data.users = [];
   data.users.push(newUser);
+  
+  // Log Activity
+  const log = {
+    id: Date.now().toString(),
+    action: "CREATE_USER",
+    details: `إنشاء مستخدم جديد: ${newUser.fullName} (${newUser.role})`,
+    timestamp: new Date().toISOString(),
+  };
+  if (!data.logs) data.logs = [];
+  data.logs.push(log);
+
   writeDB(data);
   res.status(201).json(newUser);
 });
@@ -192,7 +222,19 @@ app.put("/api/users/:id", (req, res) => {
   const data = readDB();
   const index = data.users.findIndex((u: any) => u.id === req.params.id);
   if (index !== -1) {
+    const oldUser = data.users[index];
     data.users[index] = { ...data.users[index], ...req.body };
+    
+    // Log Activity
+    const log = {
+      id: Date.now().toString(),
+      action: "UPDATE_USER",
+      details: `تحديث بيانات المستخدم: ${oldUser.fullName}`,
+      timestamp: new Date().toISOString(),
+    };
+    if (!data.logs) data.logs = [];
+    data.logs.push(log);
+
     writeDB(data);
     res.json(data.users[index]);
   } else {
@@ -202,7 +244,21 @@ app.put("/api/users/:id", (req, res) => {
 
 app.delete("/api/users/:id", (req, res) => {
   const data = readDB();
+  const user = data.users.find((u: any) => u.id === req.params.id);
   data.users = data.users.filter((u: any) => u.id !== req.params.id);
+  
+  // Log Activity
+  if (user) {
+    const log = {
+      id: Date.now().toString(),
+      action: "DELETE_USER",
+      details: `حذف المستخدم: ${user.fullName}`,
+      timestamp: new Date().toISOString(),
+    };
+    if (!data.logs) data.logs = [];
+    data.logs.push(log);
+  }
+
   writeDB(data);
   res.status(204).send();
 });

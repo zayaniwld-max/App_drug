@@ -31,13 +31,16 @@ import {
   ArrowUpRight,
   Info,
   Quote,
-  Printer
+  Printer,
+  Sun,
+  Moon
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import * as d3 from "d3";
-import { MapContainer, TileLayer, Marker, Popup, GeoJSON, LayersControl, LayerGroup, Circle } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, GeoJSON, LayersControl, LayerGroup, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.heat';
 
 // Fix Leaflet icon issue
 // @ts-ignore
@@ -85,6 +88,25 @@ type Node = { id: number; name: string; role: string; danger: string; x?: number
 type Link = { source: number | Node; target: number | Node; type: string };
 
 // --- COMPONENTS ---
+
+const Highlight = ({ text, highlight }: { text: string; highlight: string }) => {
+  if (!highlight.trim()) {
+    return <span>{text}</span>;
+  }
+  const regex = new RegExp(`(${highlight})`, "gi");
+  const parts = (text || "").split(regex);
+  return (
+    <span>
+      {parts.map((part, i) => 
+        regex.test(part) ? (
+          <mark key={i} className="bg-yellow-400 text-black px-0.5 rounded-sm">{part}</mark>
+        ) : (
+          part
+        )
+      )}
+    </span>
+  );
+};
 
 const NetworkGraph = ({ targets, links }: { targets: any[], links: any[] }) => {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -220,7 +242,7 @@ const NetworkGraph = ({ targets, links }: { targets: any[], links: any[] }) => {
 
   return (
     <div className="relative w-full h-full bg-slate-950/50 rounded-3xl overflow-hidden border border-slate-800">
-      <svg ref={svgRef} className="w-full h-full" />
+      <svg ref={svgRef} className="w-full h-full network-graph" />
       <div className="absolute top-4 right-4 pointer-events-none">
         <div className="bg-slate-900/80 backdrop-blur-md p-4 rounded-3xl border border-slate-700/50 text-xs text-slate-300 space-y-3 min-w-[160px] shadow-2xl">
           <div className="space-y-1">
@@ -265,7 +287,37 @@ const NetworkGraph = ({ targets, links }: { targets: any[], links: any[] }) => {
 
 const { BaseLayer, Overlay } = LayersControl;
 
-const TunisiaMap = ({ targets }: { targets: any[] }) => {
+const HeatmapLayer = ({ points }: { points: [number, number, number][] }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    
+    // @ts-ignore - leaflet.heat is a plugin
+    const heatLayer = L.heatLayer(points, {
+      radius: 25,
+      blur: 15,
+      maxZoom: 17,
+      gradient: {
+        0.4: 'blue',
+        0.6: 'cyan',
+        0.7: 'lime',
+        0.8: 'yellow',
+        1.0: 'red'
+      }
+    });
+
+    heatLayer.addTo(map);
+
+    return () => {
+      map.removeLayer(heatLayer);
+    };
+  }, [map, points]);
+
+  return null;
+};
+
+const TunisiaMap = ({ targets, isOffline }: { targets: any[], isOffline?: boolean }) => {
   const [selectedTarget, setSelectedTarget] = useState<any>(null);
   
   // Standard Tunisia GeoJSON Outline
@@ -320,22 +372,33 @@ const TunisiaMap = ({ targets }: { targets: any[] }) => {
     { coords: [33.88, 10.10], intensity: 0.4 },
   ];
 
-  const customIcon = (danger: string) => new L.Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-' + (danger === 'مرتفع' ? 'red' : 'orange') + '.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
-  });
+  const customIcon = (danger: string) => {
+    const color = danger === 'مرتفع' ? '#ef4444' : '#f59e0b';
+    const svg = `
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 21C16.4183 21 20 17.4183 20 13C20 8.58172 16.4183 5 12 5C7.58172 5 4 8.58172 4 13C4 17.4183 7.58172 21 12 21Z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2"/>
+        <path d="M12 16C13.6569 16 15 14.6569 15 13C15 11.3431 13.6569 10 12 10C10.3431 10 9 11.3431 9 13C9 14.6569 10.3431 16 12 16Z" fill="${color}"/>
+        <path d="M12 8V5M12 21V18M18 13H21M3 13H6" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    `;
+    return new L.DivIcon({
+      className: 'custom-div-icon',
+      html: svg,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+    });
+  };
 
-  const policeIcon = new L.Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+  const policeIcon = new L.DivIcon({
+    className: 'police-div-icon',
+    html: `
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#3b82f6" fill-opacity="0.2" stroke="#3b82f6" stroke-width="2"/>
+        <path d="M12 8v5M12 13h3M9 13h3" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    `,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
   });
 
   return (
@@ -347,18 +410,22 @@ const TunisiaMap = ({ targets }: { targets: any[] }) => {
         zoomControl={false}
       >
         <LayersControl position="topright">
-          <BaseLayer checked name="الخارطة الليلية">
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-            />
-          </BaseLayer>
-          <BaseLayer name="خريطة الأقمار الصناعية">
-            <TileLayer
-              attribution='&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-            />
-          </BaseLayer>
+          {!isOffline && (
+            <>
+              <BaseLayer checked name="الخارطة الليلية">
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                />
+              </BaseLayer>
+              <BaseLayer name="خريطة الأقمار الصناعية">
+                <TileLayer
+                  attribution='&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                />
+              </BaseLayer>
+            </>
+          )}
 
           <Overlay checked name="الأهداف المرصودة">
             <LayerGroup>
@@ -411,7 +478,22 @@ const TunisiaMap = ({ targets }: { targets: any[] }) => {
             </LayerGroup>
           </Overlay>
 
-          <Overlay name="خريطة النشاط الإجرامي (حرارية)">
+          <Overlay checked name="خريطة المخاطر (حرارية)">
+            <HeatmapLayer 
+              points={targets.map(target => {
+                const loc = target.location || "تونس";
+                const coords = cityCoords[loc] || [36.8065, 10.1815];
+                // Map danger level to intensity
+                let intensity = 0.3;
+                if (target.danger === 'مرتفع') intensity = 1.0;
+                else if (target.danger === 'متوسط') intensity = 0.6;
+                
+                return [coords[0], coords[1], intensity] as [number, number, number];
+              })} 
+            />
+          </Overlay>
+
+          <Overlay name="خريطة النشاط الإجرامي (دوائر)">
             <LayerGroup>
               {activityHotspots.map((spot, i) => (
                 <Circle
@@ -445,7 +527,7 @@ const TunisiaMap = ({ targets }: { targets: any[] }) => {
       </MapContainer>
 
       <div className="absolute top-6 left-6 flex flex-col gap-2 z-[500]">
-         <div className="px-4 py-3 bg-slate-950/80 border border-slate-800 backdrop-blur-xl rounded-2xl">
+         <div className="px-4 py-3 map-layer-control border border-slate-800 backdrop-blur-xl rounded-2xl">
             <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">توزيع الأهداف ميدانياً (Leaflet)</h4>
             <div className="flex items-center gap-3">
                <div className="flex items-center gap-1.5">
@@ -549,8 +631,30 @@ export default function App() {
   const [targetsView, setTargetsView] = useState("table");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("الكل");
+  const [roleFilter, setRoleFilter] = useState("الكل");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [newUserForm, setNewUserForm] = useState({
+    username: "",
+    password: "",
+    fullName: "",
+    role: "نقيب",
+    status: "active"
+  });
+  const [printOptions, setPrintOptions] = useState({
+    includePhoto: true,
+    includeDetails: true,
+    includeRelations: true,
+    includeHistory: true,
+    includeLocation: true,
+    includeDanger: true
+  });
   const [targets, setTargets] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [logs, setLogs] = useState<any[]>([]);
   const [systemConfig, setSystemConfig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
@@ -576,7 +680,7 @@ export default function App() {
       dangerOnly: true
     },
     appearance: {
-      theme: "dark",
+      theme: "light",
       primaryColor: "red",
       density: "comfortable"
     }
@@ -584,7 +688,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.appearance.primaryColor);
-  }, [settings.appearance.primaryColor]);
+    document.documentElement.setAttribute('data-mode', settings.appearance.theme);
+  }, [settings.appearance.primaryColor, settings.appearance.theme]);
 
   const updateSetting = (section: string, key: string, value: any) => {
     setSettings(prev => ({
@@ -623,10 +728,11 @@ export default function App() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [targetsRes, usersRes, configRes] = await Promise.all([
+        const [targetsRes, usersRes, configRes, logsRes] = await Promise.all([
           fetch("/api/targets"),
           fetch("/api/users"),
-          fetch("/api/config")
+          fetch("/api/config"),
+          fetch("/api/logs")
         ]);
         
         if (!targetsRes.ok) throw new Error("Offline or Server Error");
@@ -634,15 +740,18 @@ export default function App() {
         const targetsData = await targetsRes.json();
         const usersData = await usersRes.json();
         const configData = await configRes.json();
+        const logsData = await logsRes.json();
         
         setTargets(targetsData);
         setUsers(usersData);
         setSystemConfig(configData);
+        setLogs(logsData);
 
         // Save to local cache for offline view
         localStorage.setItem("shield-cache-targets", JSON.stringify(targetsData));
         localStorage.setItem("shield-cache-config", JSON.stringify(configData));
         localStorage.setItem("shield-cache-users", JSON.stringify(usersData));
+        localStorage.setItem("shield-cache-logs", JSON.stringify(logsData));
       } catch (error) {
         console.error("Using offline cache:", error);
         setIsOffline(true);
@@ -652,6 +761,8 @@ export default function App() {
         if (cachedConfig) setSystemConfig(JSON.parse(cachedConfig));
         const cachedUsers = localStorage.getItem("shield-cache-users");
         if (cachedUsers) setUsers(JSON.parse(cachedUsers));
+        const cachedLogs = localStorage.getItem("shield-cache-logs");
+        if (cachedLogs) setLogs(JSON.parse(cachedLogs));
       } finally {
         setLoading(false);
       }
@@ -670,13 +781,21 @@ export default function App() {
     }
     if (window.confirm("هل أنت متأكد من حذف هذا الملف نهائياً؟")) {
       try {
-        await fetch(`/api/targets/${id}`, { method: "DELETE" });
+        await fetch(`/api/targets/${id}`, { 
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user: user?.username })
+        });
         setTargets(prev => prev.filter(t => t.id !== id));
         if (selectedTarget?.id === id) setSelectedTarget(null);
       } catch (error) {
         console.error("Error deleting target:", error);
       }
     }
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   const startEditTarget = (target: any) => {
@@ -773,12 +892,37 @@ export default function App() {
 
   const filteredTargets = useMemo(() => {
     return targets.filter((target) => {
-      const targetName = target.name || "";
-      const matchesSearch = targetName.includes(search);
+      const searchLower = search.toLowerCase();
+      const fieldsToSearch = [
+        target.name,
+        target.nickname,
+        target.role,
+        target.location,
+        target.job,
+        target.idNumber,
+        target.priorConvictions,
+        target.criminalRole,
+        target.address
+      ].map(f => (f || "").toLowerCase());
+
+      const matchesSearch = search === "" || fieldsToSearch.some(f => f.includes(searchLower));
       const matchesStatus = statusFilter === "الكل" || target.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      const matchesRole = roleFilter === "الكل" || target.role === roleFilter;
+
+      let matchesDate = true;
+      if (startDate || endDate) {
+        const targetDate = new Date(target.createdAt);
+        if (startDate && new Date(startDate) > targetDate) matchesDate = false;
+        if (endDate) {
+          const end = new Date(endDate);
+          end.setHours(23, 59, 59, 999);
+          if (end < targetDate) matchesDate = false;
+        }
+      }
+
+      return matchesSearch && matchesStatus && matchesRole && matchesDate;
     });
-  }, [search, statusFilter, targets]);
+  }, [search, statusFilter, roleFilter, startDate, endDate, targets]);
 
   const handleAddTarget = async () => {
     if (isOffline) {
@@ -794,7 +938,8 @@ export default function App() {
       status: newTarget.judicialStatus,
       role: newTarget.criminalRole,
       location: newTarget.address,
-      activity: "الآن" 
+      activity: "الآن",
+      user: user?.username 
     };
 
     try {
@@ -844,6 +989,53 @@ export default function App() {
     }
   };
 
+  const handleSaveUser = async () => {
+    if (isOffline) {
+      alert("لا يمكن تعديل المستخدمين في وضع عدم الاتصال.");
+      return;
+    }
+
+    if (!newUserForm.username || !newUserForm.fullName) {
+      alert("يرجى ملء البيانات المطلوبة.");
+      return;
+    }
+
+    try {
+      if (editingUser) {
+        const updateData: any = { 
+          fullName: newUserForm.fullName, 
+          role: newUserForm.role, 
+          status: newUserForm.status,
+          username: newUserForm.username
+        };
+        if (newUserForm.password) updateData.password = newUserForm.password;
+
+        const res = await fetch(`/api/users/${editingUser.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updateData)
+        });
+        const updated = await res.json();
+        setUsers(prev => prev.map(u => u.id === editingUser.id ? updated : u));
+      } else {
+        if (!newUserForm.password) {
+          alert("كلمة المرور مطلوبة للمستخدم الجديد.");
+          return;
+        }
+        const res = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newUserForm)
+        });
+        const created = await res.json();
+        setUsers(prev => [...prev, created]);
+      }
+      setIsUserModalOpen(false);
+      setEditingUser(null);
+    } catch (error) {
+      console.error("Error saving user:", error);
+    }
+  };
 
 
   const ageDistribution = useMemo(() => {
@@ -924,49 +1116,83 @@ export default function App() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-red-500/30">
+    <div dir="rtl" className="min-h-screen bg-bg-app text-text-app font-sans selection:bg-primary-glow">
       {/* HEADER */}
-      <header className="sticky top-0 z-40 h-20 border-b border-slate-800 bg-slate-950/80 backdrop-blur-xl px-4 lg:px-8 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-red-600 flex items-center justify-center shadow-lg shadow-red-500/20 overflow-hidden">
-              {systemConfig?.logo ? (
-                <img src={systemConfig.logo} alt="Logo" className="w-full h-full object-cover" />
-              ) : (
-                <ShieldAlert className="text-white w-7 h-7" />
-              )}
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">{systemConfig?.title || "درع مكافحة المخدرات"}</h1>
-              <p className="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold">{systemConfig?.subtitle || "Anti-Drug Shield v2.0"}</p>
-            </div>
-            {isOffline && (
-              <div className="mr-4 px-2 py-1 bg-amber-500/10 border border-amber-500/20 rounded text-[10px] text-amber-500 font-black flex items-center gap-1.5">
-                <Globe className="w-3 h-3" />
-                وضع عدم الاتصال
+      <header className="sticky top-0 z-40 h-20 border-b border-border-app bg-bg-top/80 backdrop-blur-xl px-4 lg:px-8 flex items-center justify-between no-print">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-4 shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-red-600 flex items-center justify-center shadow-lg shadow-red-500/20 overflow-hidden">
+                {systemConfig?.logo ? (
+                  <img src={systemConfig.logo} alt="Logo" className="w-full h-full object-cover" />
+                ) : (
+                  <ShieldAlert className="text-white w-7 h-7" />
+                )}
               </div>
-            )}
+              <div className="hidden sm:block">
+                <h1 className="text-xl font-bold tracking-tight">{systemConfig?.title || "درع مكافحة المخدرات"}</h1>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold">{systemConfig?.subtitle || "Anti-Drug Shield v2.0"}</p>
+              </div>
+            </div>
+
+            {/* TOP NAVIGATION (Moved from Sidebar) */}
+            <nav className="hidden lg:flex items-center gap-1 bg-bg-app border border-border-app p-1 rounded-2xl">
+              {menuItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`
+                    flex items-center gap-2 px-3 xl:px-4 py-2 rounded-xl transition-all font-bold text-[10px] xl:text-xs whitespace-nowrap
+                    ${activeTab === item.id 
+                      ? "bg-primary-main text-white shadow-lg shadow-primary-glow" 
+                      : "text-text-dim hover:bg-bg-panel hover:text-text-app"}
+                  `}
+                >
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </nav>
           </div>
 
         <div className="hidden lg:flex items-center gap-4">
+          {isOffline && (
+            <div className="px-2 py-1 bg-amber-500/10 border border-amber-500/20 rounded text-[10px] text-amber-500 font-black flex items-center gap-1.5">
+              <Globe className="w-3 h-3" />
+              وضع عدم الاتصال
+            </div>
+          )}
           <div className="relative">
             <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="البحث في قاعدة البيانات..."
-              className="w-80 h-11 pr-11 pl-4 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-red-500 transition-all shadow-inner"
+              className="w-80 h-11 pr-11 pl-4 rounded-xl bg-bg-panel border border-border-app text-sm focus:outline-none focus:border-primary-main transition-all shadow-inner"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-11 px-4 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-red-500"
+            className="h-11 px-4 rounded-xl bg-bg-panel border border-border-app text-sm focus:outline-none focus:border-primary-main"
           >
             <option>الكل</option>
             <option>مطلوب للعدالة</option>
             <option>قيد الإيقاف</option>
             <option>تحت المراقبة</option>
+          </select>
+
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="h-11 px-4 rounded-xl bg-bg-panel border border-border-app text-sm focus:outline-none focus:border-primary-main"
+          >
+            <option value="الكل">الدور: الكل</option>
+            <option value="رأس شبكة">رأس شبكة</option>
+            <option value="موزع رئيسي">موزع رئيسي</option>
+            <option value="مروج">مروج</option>
+            <option value="مستهلك">مستهلك</option>
+            <option value="ناقل">ناقل</option>
           </select>
 
           <button 
@@ -977,14 +1203,22 @@ export default function App() {
             إضافة مشتبه به
           </button>
 
-          <button className="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center relative hover:bg-slate-800 transition-all">
-            <Bell className="w-5 h-5 text-slate-400" />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-slate-900" />
+          <button 
+            onClick={() => updateSetting('appearance', 'theme', settings.appearance.theme === 'light' ? 'dark' : 'light')}
+            className="w-11 h-11 rounded-xl bg-bg-panel border border-border-app flex items-center justify-center hover:opacity-80 transition-all text-text-dim"
+            title={settings.appearance.theme === 'light' ? 'الوضع الليلي' : 'الوضع النهاري'}
+          >
+            {settings.appearance.theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+          </button>
+
+          <button className="w-11 h-11 rounded-xl bg-bg-panel border border-border-app flex items-center justify-center relative hover:opacity-80 transition-all">
+            <Bell className="w-5 h-5 text-text-dim" />
+            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg-top" />
           </button>
 
           <button 
             onClick={handleLogout}
-            className="h-11 px-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 hover:text-red-400 hover:border-red-500/30 transition-all flex items-center gap-2"
+            className="h-11 px-4 rounded-xl bg-bg-app border border-border-app text-xs font-bold text-text-dim hover:text-primary-main hover:border-primary-main/30 transition-all flex items-center gap-2"
           >
             <Lock className="w-4 h-4" />
             خروج
@@ -992,32 +1226,9 @@ export default function App() {
         </div>
       </header>
 
-      <div className="flex h-[calc(100vh-80px)] overflow-hidden">
-        {/* SIDEBAR */}
-        <aside className="hidden lg:flex w-24 hover:w-64 transition-all duration-300 bg-slate-950 border-l border-slate-800 flex-col p-4 gap-2 group">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`
-                flex items-center gap-4 px-3 py-3 rounded-xl transition-all
-                ${activeTab === item.id ? "bg-primary-main text-white" : "text-slate-400 hover:bg-slate-900 hover:text-white"}
-              `}
-            >
-              <item.icon className="w-6 h-6 shrink-0" />
-              <span className="opacity-0 group-hover:opacity-100 transition-all whitespace-nowrap font-medium text-sm">
-                {item.name}
-              </span>
-            </button>
-          ))}
-          
-          <div className="mt-auto p-4 rounded-2xl bg-primary-soft border border-primary-soft opacity-0 group-hover:opacity-100 transition-all">
-            <h4 className="text-xs font-bold text-primary-main mb-2 uppercase tracking-tighter text-center italic">نظام آمن ومحمي</h4>
-          </div>
-        </aside>
-
+      <div className="h-[calc(100vh-80px)] overflow-hidden">
         {/* MAIN CONTENT */}
-        <main className="flex-1 overflow-y-auto p-6 bg-slate-900/20">
+        <main className="h-full overflow-y-auto p-6 bg-bg-app">
           <AnimatePresence mode="wait">
             {activeTab === "Dashboard" && (
               <motion.div
@@ -1030,13 +1241,13 @@ export default function App() {
                 {/* STATS OVERVIEW */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                   {[
-                    { title: "إجمالي المشتبه بهم", value: targets.length, color: "text-blue-400" },
-                    { title: "مطلوبين للعدالة", value: targets.filter(t => t.status === "مطلوب للعدالة").length, color: "text-red-400" },
-                    { title: "قيد التحقيق", value: targets.filter(t => t.status === "قيد الإيقاف").length, color: "text-emerald-400" },
-                    { title: "نقاط توزيع نشطة", value: "27", color: "text-amber-400" },
+                    { title: "إجمالي المشتبه بهم", value: targets.length, color: "text-blue-500" },
+                    { title: "مطلوبين للعدالة", value: targets.filter(t => t.status === "مطلوب للعدالة").length, color: "text-red-500" },
+                    { title: "قيد التحقيق", value: targets.filter(t => t.status === "قيد الإيقاف").length, color: "text-emerald-500" },
+                    { title: "نقاط توزيع نشطة", value: "27", color: "text-amber-500" },
                   ].map((stat, i) => (
-                    <div key={i} className="bg-slate-900/50 border border-slate-800 p-6 rounded-3xl backdrop-blur-sm">
-                      <p className="text-[10px] uppercase font-bold tracking-widest text-slate-500 mb-4">{stat.title}</p>
+                    <div key={i} className="bg-bg-panel border border-border-app p-6 rounded-3xl shadow-sm hover:shadow-md transition-all">
+                      <p className="text-[10px] uppercase font-bold tracking-widest text-text-dim mb-4">{stat.title}</p>
                       <h3 className={`text-4xl font-black ${stat.color}`}>{stat.value}</h3>
                     </div>
                   ))}
@@ -1054,18 +1265,18 @@ export default function App() {
                         layout
                         key={target.id}
                         onClick={() => setSelectedTarget(target)}
-                        className="group bg-slate-900/50 border border-slate-800 p-5 rounded-3xl hover:border-primary-main transition-all cursor-pointer"
+                        className="group bg-bg-panel border border-border-app p-5 rounded-3xl hover:border-primary-main/50 shadow-sm hover:shadow-md transition-all cursor-pointer"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center text-xl font-bold text-slate-400">
+                            <div className="w-14 h-14 rounded-2xl bg-bg-app border border-border-app flex items-center justify-center text-xl font-bold text-text-dim">
                               {target.name?.charAt(0) || "?"}
                             </div>
                             <div>
-                              <h4 className="font-bold text-lg text-white group-hover:text-primary-main transition-colors">
-                                {target.name} {target.nickname && <span className="text-sm text-slate-500 font-medium">({target.nickname})</span>}
+                              <h4 className="font-bold text-lg text-text-app group-hover:text-primary-main transition-colors">
+                                {target.name} {target.nickname && <span className="text-sm text-text-dim font-medium">({target.nickname})</span>}
                               </h4>
-                              <p className="text-sm text-slate-400 flex items-center gap-2">
+                              <p className="text-sm text-text-dim flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${target.status === "مطلوب للعدالة" ? "bg-red-500" : "bg-emerald-500"}`} />
                                 {target.role} • {target.location}
                               </p>
@@ -1135,7 +1346,7 @@ export default function App() {
                       <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60" />
                       
                       <div className="absolute inset-0 scale-125 filter blur-[1px] group-hover:blur-0 transition-all duration-700">
-                        <TunisiaMap targets={targets.slice(0, 5)} />
+                        <TunisiaMap targets={targets.slice(0, 5)} isOffline={isOffline} />
                       </div>
 
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-center gap-3 z-20">
@@ -1174,7 +1385,7 @@ export default function App() {
                     <h2 className="text-2xl font-bold">شبكة العلاقات الإجرامية</h2>
                     <p className="text-sm text-slate-400">تحليل الروابط التفاعلية الموثقة بين العناصر المشبوهة والشبكات المرتبطة</p>
                   </div>
-                    <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 no-print">
                       <button 
                         onClick={() => setNetworkView("graph")}
                         className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${networkView === "graph" ? "bg-red-600 text-white shadow-lg shadow-red-500/20" : "text-slate-500 hover:text-slate-300"}`}
@@ -1194,17 +1405,38 @@ export default function App() {
                         جدول العلاقات
                       </button>
                     </div>
+
+                    <div className="flex gap-2">
+                       {networkView === "graph" && (
+                         <button 
+                           onClick={() => window.print()}
+                           className="px-4 h-11 bg-bg-panel border border-border-app hover:border-primary-main text-text-dim hover:text-primary-main text-xs font-bold rounded-xl transition-all flex items-center gap-2 no-print"
+                         >
+                           <Printer className="w-4 h-4" />
+                           طباعة الشبكة
+                         </button>
+                       )}
+                       {networkView === "map" && (
+                         <button 
+                           onClick={() => window.print()}
+                           className="px-4 h-11 bg-bg-panel border border-border-app hover:border-primary-main text-text-dim hover:text-primary-main text-xs font-bold rounded-xl transition-all flex items-center gap-2 no-print"
+                         >
+                           <Printer className="w-4 h-4" />
+                           طباعة خريطة الشبكة
+                         </button>
+                       )}
+                    </div>
                 </div>
 
                 {/* Relationship Builder Panel */}
-                <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-3xl backdrop-blur-md">
+                <div className="bg-bg-panel border border-border-app p-6 rounded-3xl backdrop-blur-md shadow-sm no-print">
                    <div className="flex flex-wrap items-end gap-6" dir="rtl">
                       <div className="flex-1 min-w-[200px]">
-                        <label className="block text-[10px] text-slate-500 mb-2 uppercase font-bold tracking-wider">من (العنصر الأول)</label>
+                        <label className="block text-[10px] text-text-dim mb-2 uppercase font-bold tracking-wider">من (العنصر الأول)</label>
                         <select 
                           value={tempRel.sourceId}
                           onChange={(e) => setTempRel({...tempRel, sourceId: parseInt(e.target.value)})}
-                          className="w-full h-11 bg-slate-800 border border-slate-700 rounded-xl px-4 text-xs focus:outline-none focus:border-red-500 appearance-none text-right text-white"
+                          className="w-full h-11 bg-bg-app border border-border-app rounded-xl px-4 text-xs focus:outline-none focus:border-primary-main appearance-none text-right text-text-app"
                         >
                           <option value="0">إختر شخصاً...</option>
                           {targets.map(t => (
@@ -1213,16 +1445,16 @@ export default function App() {
                         </select>
                       </div>
 
-                      <div className="flex items-center justify-center p-3 text-slate-600">
+                      <div className="flex items-center justify-center p-3 text-text-dim">
                         <Share2 className="w-5 h-5" />
                       </div>
 
                       <div className="flex-1 min-w-[200px]">
-                        <label className="block text-[10px] text-slate-500 mb-2 uppercase font-bold tracking-wider">إلى (العنصر الثاني)</label>
+                        <label className="block text-[10px] text-text-dim mb-2 uppercase font-bold tracking-wider">إلى (العنصر الثاني)</label>
                         <select 
                           value={tempRel.targetId}
                           onChange={(e) => setTempRel({...tempRel, targetId: parseInt(e.target.value)})}
-                          className="w-full h-11 bg-slate-800 border border-slate-700 rounded-xl px-4 text-xs focus:outline-none focus:border-red-500 appearance-none text-right text-white"
+                          className="w-full h-11 bg-bg-app border border-border-app rounded-xl px-4 text-xs focus:outline-none focus:border-primary-main appearance-none text-right text-text-app"
                         >
                           <option value="0">إختر شخصاً...</option>
                           {targets.map(t => (
@@ -1232,11 +1464,11 @@ export default function App() {
                       </div>
 
                       <div className="w-full md:w-48">
-                        <label className="block text-[10px] text-slate-500 mb-2 uppercase font-bold tracking-wider">نوع الصلة الميدانية</label>
+                        <label className="block text-[10px] text-text-dim mb-2 uppercase font-bold tracking-wider">نوع الصلة الميدانية</label>
                         <select 
                           value={tempRel.type}
                           onChange={(e) => setTempRel({...tempRel, type: e.target.value})}
-                          className="w-full h-11 bg-slate-800 border border-slate-700 rounded-xl px-4 text-xs focus:outline-none focus:border-red-500 appearance-none text-right text-white"
+                          className="w-full h-11 bg-bg-app border border-border-app rounded-xl px-4 text-xs focus:outline-none focus:border-primary-main appearance-none text-right text-text-app"
                         >
                           <option>توريد مخدرات</option>
                           <option>توزيع تجزئة</option>
@@ -1285,7 +1517,7 @@ export default function App() {
                   {networkView === "graph" ? (
                     <NetworkGraph targets={targets} links={links} />
                   ) : networkView === "map" ? (
-                    <TunisiaMap targets={targets} />
+                    <TunisiaMap targets={targets} isOffline={isOffline} />
                   ) : (
                     <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
                       <table className="w-full text-right" dir="rtl">
@@ -1371,7 +1603,37 @@ export default function App() {
                     <p className="text-sm text-slate-400 mt-1">قاعدة بيانات المتورطين في شبكة الزياني والارتباطات الجغرافية</p>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-4 no-print">
+                    <div className="flex items-center gap-2 bg-bg-panel border border-border-app p-1 rounded-xl">
+                      <div className="flex items-center gap-2 px-3">
+                        <span className="text-[10px] font-bold text-text-dim">من:</span>
+                        <input 
+                          type="date" 
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          className="bg-transparent text-[10px] font-bold text-text-app outline-none w-28"
+                        />
+                      </div>
+                      <div className="w-px h-4 bg-border-app" />
+                      <div className="flex items-center gap-2 px-3">
+                        <span className="text-[10px] font-bold text-text-dim">إلى:</span>
+                        <input 
+                          type="date"
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          className="bg-transparent text-[10px] font-bold text-text-app outline-none w-28"
+                        />
+                      </div>
+                      {(startDate || endDate) && (
+                        <button 
+                          onClick={() => { setStartDate(""); setEndDate(""); }}
+                          className="p-1 hover:bg-red-500/10 text-red-500 rounded"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
                     <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
                       <button 
                         onClick={() => setTargetsView("table")}
@@ -1387,6 +1649,27 @@ export default function App() {
                       </button>
                     </div>
 
+                    <div className="flex gap-2">
+                      {targetsView === "map" && (
+                        <button 
+                          onClick={() => window.print()}
+                          className="px-4 h-11 bg-bg-panel border border-border-app hover:border-primary-main text-text-dim hover:text-primary-main text-xs font-bold rounded-xl transition-all flex items-center gap-2 no-print"
+                        >
+                          <Printer className="w-4 h-4" />
+                          طباعة الخريطة
+                        </button>
+                      )}
+                      
+                      <button 
+                        onClick={() => setIsPrintModalOpen(true)}
+                        className="px-4 h-11 bg-bg-panel border border-border-app hover:border-primary-main text-text-dim hover:text-primary-main text-xs font-bold rounded-xl transition-all flex items-center gap-2"
+                        title="طباعة التقرير"
+                      >
+                        <Printer className="w-4 h-4" />
+                        طباعة
+                      </button>
+                    </div>
+
                     <button 
                       onClick={() => setActiveTab("AddTarget")}
                       className="px-6 h-11 bg-red-600 hover:bg-red-500 text-white text-xs font-black rounded-xl transition-all shadow-lg shadow-red-500/20 flex items-center gap-2"
@@ -1399,39 +1682,44 @@ export default function App() {
 
                 {targetsView === "map" ? (
                   <div className="h-[700px]">
-                    <TunisiaMap targets={filteredTargets} />
+                    <TunisiaMap targets={filteredTargets} isOffline={isOffline} />
                   </div>
                 ) : (
-                  <div className="bg-slate-900/50 border border-slate-800 rounded-3xl overflow-hidden backdrop-blur-md">
+                  <div className="bg-bg-panel border border-border-app rounded-3xl overflow-hidden backdrop-blur-md">
                    <table className="w-full text-right">
                       <thead>
-                        <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-500 text-xs uppercase tracking-widest">
+                        <tr className="bg-bg-panel border-b border-border-app text-text-dim text-xs uppercase tracking-widest">
                           <th className="px-6 py-4 font-bold">المتورط</th>
                           <th className="px-6 py-4 font-bold">الحالة</th>
                           <th className="px-6 py-4 font-bold">الدور</th>
                           <th className="px-6 py-4 font-bold">الشبكة</th>
                           <th className="px-6 py-4 font-bold">الموقع</th>
                           <th className="px-6 py-4 font-bold">الخطورة</th>
-                          <th className="px-6 py-4 font-bold">الإجراءات</th>
+                          <th className="px-6 py-4 font-bold text-center">التاريخ</th>
+                          <th className="px-6 py-4 font-bold text-left">الإجراءات</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className="divide-y divide-border-app">
                         {filteredTargets.map((target) => (
                           <tr 
                             key={target.id} 
                             onClick={() => setSelectedTarget(target)}
-                            className="hover:bg-slate-800/30 transition-all group cursor-pointer"
+                            className="hover:bg-bg-panel/50 transition-all group cursor-pointer"
                           >
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center font-bold text-slate-400">
+                                <div className="w-10 h-10 rounded-full bg-bg-panel border border-border-app flex items-center justify-center font-bold text-text-dim">
                                   {target.name?.charAt(0) || "?"}
                                 </div>
                                 <div>
-                                  <p className="font-bold text-white group-hover:text-red-400 transition-colors">
-                                    {target.name} {target.nickname && <span className="text-[10px] text-slate-500 font-medium">({target.nickname})</span>}
+                                  <p className="font-bold text-text-app group-hover:text-primary-main transition-colors">
+                                    <Highlight text={target.name} highlight={search} /> {target.nickname && (
+                                      <span className="text-[10px] text-text-dim font-medium mr-1">
+                                        (<Highlight text={target.nickname} highlight={search} />)
+                                      </span>
+                                    )}
                                   </p>
-                                  <p className="text-[10px] text-slate-500">{target.nationality}</p>
+                                  <p className="text-[10px] text-text-dim">{target.nationality}</p>
                                 </div>
                               </div>
                             </td>
@@ -1444,7 +1732,9 @@ export default function App() {
                                 {target.status}
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-xs text-slate-300">{target.role}</td>
+                            <td className="px-6 py-4 text-xs text-slate-300">
+                               <Highlight text={target.role} highlight={search} />
+                            </td>
                             <td className="px-6 py-4">
                               <div className="flex flex-wrap gap-1 max-w-[200px]">
                                 {target.relationships && target.relationships.length > 0 ? (
@@ -1461,7 +1751,9 @@ export default function App() {
                                 )}
                               </div>
                             </td>
-                            <td className="px-6 py-4 text-xs text-slate-300 truncate max-w-[120px]">{target.location}</td>
+                            <td className="px-6 py-4 text-xs text-slate-300 truncate max-w-[120px]">
+                               <Highlight text={target.location} highlight={search} />
+                            </td>
                             <td className="px-6 py-4">
                                <div className="flex items-center gap-2">
                                   <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
@@ -1470,6 +1762,9 @@ export default function App() {
                                      />
                                   </div>
                                </div>
+                            </td>
+                            <td className="px-6 py-4 text-[10px] text-slate-500 text-center font-mono">
+                               {target.createdAt ? new Date(target.createdAt).toLocaleDateString('ar-TN') : "---"}
                             </td>
                             <td className="px-6 py-4">
                                <div className="flex items-center gap-2">
@@ -1522,6 +1817,13 @@ export default function App() {
                     <p className="text-sm text-slate-400 mt-1">التتبع الجغرافي النشط للعناصر والشبكات الميدانية في الوقت الحقيقي</p>
                   </div>
                   <div className="flex items-center gap-4">
+                    <button 
+                      onClick={() => window.print()}
+                      className="px-4 h-10 bg-bg-panel border border-border-app hover:border-primary-main text-text-dim hover:text-primary-main text-xs font-bold rounded-xl transition-all flex items-center gap-2 no-print"
+                    >
+                      <Printer className="w-4 h-4" />
+                      طباعة الخريطة
+                    </button>
                     <div className="px-4 py-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                       <span className="text-[10px] font-bold text-slate-300">رصد مباشر: {targets.length} عنصر</span>
@@ -1529,7 +1831,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="flex-1 min-h-0 bg-slate-950 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl">
-                   <TunisiaMap targets={targets} />
+                   <TunisiaMap targets={targets} isOffline={isOffline} />
                 </div>
               </motion.div>
             )}
@@ -1554,7 +1856,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                      {/* Geographic Distribution */}
-                     <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6">
+                      <div className="bg-bg-panel border border-border-app rounded-3xl p-6 shadow-sm hover:shadow-md transition-all">
                         <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                            <MapPin className="w-5 h-5 text-emerald-500" />
                            التوزيع الجغرافي للمتورطين (حسب الجهة)
@@ -1562,21 +1864,21 @@ export default function App() {
                         <div className="h-64">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={locationDistribution} layout="vertical">
-                              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={true} vertical={false} />
-                              <XAxis type="number" stroke="#64748b" fontSize={10} hide />
-                              <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={10} width={80} tickLine={false} axisLine={false} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border-app opacity-50" horizontal={true} vertical={false} />
+                              <XAxis type="number" stroke="currentColor" className="text-text-dim" fontSize={10} hide />
+                              <YAxis dataKey="name" type="category" stroke="currentColor" className="text-text-dim" fontSize={10} width={80} tickLine={false} axisLine={false} />
                               <Tooltip 
-                                contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', textAlign: 'right' }}
-                                itemStyle={{ color: '#fff' }}
+                                contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-main)', borderRadius: '12px', textAlign: 'right' }}
+                                itemStyle={{ color: 'var(--text-main)' }}
                               />
                               <Bar dataKey="value" fill="#10b981" radius={[0, 4, 4, 0]} barSize={20} />
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
-                     </div>
+                      </div>
 
                      {/* Age Distribution */}
-                     <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6">
+                      <div className="bg-bg-panel border border-border-app rounded-3xl p-6 shadow-sm hover:shadow-md transition-all">
                         <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                            <Clock className="w-5 h-5 text-blue-500" />
                            التوزيع الديمغرافي (حسب الفئات العمرية)
@@ -1598,7 +1900,7 @@ export default function App() {
                      </div>
 
                      {/* Education Distribution */}
-                     <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6">
+                      <div className="bg-bg-panel border border-border-app rounded-3xl p-6 shadow-sm hover:shadow-md transition-all">
                         <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                            <Database className="w-5 h-5 text-purple-500" />
                            تصنيف المتورطين حسب المستوى التعليمي
@@ -1641,7 +1943,7 @@ export default function App() {
                      </div>
 
                       {/* Status Distribution */}
-                      <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6">
+                      <div className="bg-bg-panel border border-border-app rounded-3xl p-6 shadow-sm hover:shadow-md transition-all">
                         <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                            <ShieldAlert className="w-5 h-5 text-red-500" />
                            توزيع المتورطين حسب الحالة القانونية
@@ -2106,7 +2408,10 @@ export default function App() {
                         {[
                           { name: 'الملف الشخصي', icon: User },
                           { name: 'الأمن والحماية', icon: Lock },
-                          ...(user?.role === 'مدير النظام' ? [{ name: 'إدارة المستخدمين', icon: Users }] : []),
+                          ...(user?.role === 'مدير النظام' || user?.role === 'مدير نظام (Admin)' ? [
+                            { name: 'إدارة المستخدمين', icon: Users },
+                            { name: 'سجل العمليات', icon: Activity }
+                          ] : []),
                           { name: 'قواعد البيانات', icon: Database },
                           { name: 'التنبيهات', icon: Bell },
                           { name: 'المظهر', icon: LayoutDashboard }
@@ -2321,19 +2626,15 @@ export default function App() {
                                 </div>
                                 <button 
                                   onClick={() => {
-                                    const username = window.prompt("إسم المستخدم الجديد:");
-                                    const password = window.prompt("كلمة المرور:");
-                                    const fullName = window.prompt("الإسم الكامل:");
-                                    const role = window.prompt("الرتبة / الدور:");
-                                    
-                                    if (username && password && fullName && role) {
-                                      fetch("/api/users", {
-                                        method: "POST",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ username, password, fullName, role, status: "active" })
-                                      }).then(res => res.json())
-                                        .then(newUser => setUsers([...users, newUser]));
-                                    }
+                                    setEditingUser(null);
+                                    setNewUserForm({
+                                      username: "",
+                                      password: "",
+                                      fullName: "",
+                                      role: "نقيب",
+                                      status: "active"
+                                    });
+                                    setIsUserModalOpen(true);
                                   }}
                                   className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white text-xs font-black rounded-xl transition-all shadow-lg shadow-red-600/20"
                                 >
@@ -2362,19 +2663,15 @@ export default function App() {
                                     <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                                       <button 
                                         onClick={() => {
-                                          const newPass = window.prompt("كلمة المرور الجديدة (اتركه فارغاً لعدم التغيير):");
-                                          const newRole = window.prompt("الدور / الرتبة الجديدة:", u.role);
-                                          const newStatus = window.prompt("الحالة (active/inactive):", u.status);
-                                          
-                                          const updateData: any = { role: newRole, status: newStatus };
-                                          if (newPass) updateData.password = newPass;
-
-                                          fetch(`/api/users/${u.id}`, {
-                                            method: "PUT",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify(updateData)
-                                          }).then(res => res.json())
-                                            .then(updated => setUsers(users.map(user => user.id === u.id ? updated : user)));
+                                          setEditingUser(u);
+                                          setNewUserForm({
+                                            username: u.username,
+                                            password: "",
+                                            fullName: u.fullName,
+                                            role: u.role,
+                                            status: u.status
+                                          });
+                                          setIsUserModalOpen(true);
                                         }}
                                         className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-all"
                                       >
@@ -2394,6 +2691,70 @@ export default function App() {
                                     </div>
                                   </div>
                                 ))}
+                              </div>
+                            </motion.div>
+                          )}
+
+                          {activeSettingsTab === "سجل العمليات" && (
+                            <motion.div 
+                              key="logs-st"
+                              initial={{ opacity: 0, x: 20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={{ opacity: 0, x: -20 }}
+                              className="bg-slate-900/50 border border-slate-800 rounded-[2.5rem] p-10 space-y-8 backdrop-blur-md"
+                            >
+                              <div className="flex items-center justify-between border-b border-white/5 pb-6">
+                                <div>
+                                  <h3 className="font-black text-xl text-white">سجل العمليات والنشاط</h3>
+                                  <p className="text-slate-500 text-xs mt-1">تتبع الحركات والعمليات التي تمت على المنظومة في الوقت الحقيقي</p>
+                                </div>
+                                <button 
+                                  onClick={async () => {
+                                    const res = await fetch("/api/logs");
+                                    const data = await res.json();
+                                    setLogs(data);
+                                  }}
+                                  className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-all flex items-center gap-2"
+                                >
+                                  <Activity className="w-4 h-4" />
+                                  تحديث السجل
+                                </button>
+                              </div>
+
+                              <div className="space-y-4 max-h-[600px] overflow-y-auto custom-scrollbar pr-2">
+                                {[...logs].reverse().map((log) => (
+                                  <div key={log.id} className="flex items-start gap-4 p-5 bg-slate-950/50 rounded-3xl border border-white/5 group hover:border-red-500/20 transition-all">
+                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                      log.action?.includes('DELETE') ? 'bg-red-500/10 text-red-500' :
+                                      log.action?.includes('CREATE') ? 'bg-emerald-500/10 text-emerald-500' :
+                                      'bg-blue-500/10 text-blue-500'
+                                    }`}>
+                                      <Activity className="w-5 h-5" />
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="flex items-center justify-between mb-1">
+                                        <p className="text-xs font-black text-slate-300 uppercase tracking-widest">{log.action}</p>
+                                        <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                                          <Clock className="w-3 h-3" />
+                                          {new Date(log.timestamp).toLocaleString('ar-TN')}
+                                        </div>
+                                      </div>
+                                      <p className="text-sm text-white font-medium">{log.details}</p>
+                                      {log.user && (
+                                        <p className="text-[10px] text-slate-500 mt-2 flex items-center gap-1">
+                                          <User className="w-3 h-3" />
+                                          بواسطة: {log.user}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                                {logs.length === 0 && (
+                                  <div className="text-center py-20 bg-slate-950/50 rounded-[2.5rem] border border-dashed border-slate-800">
+                                    <Activity className="w-12 h-12 text-slate-700 mx-auto mb-4 opacity-20" />
+                                    <p className="text-slate-500 italic">لا توجد عمليات مسجلة حالياً</p>
+                                  </div>
+                                )}
                               </div>
                             </motion.div>
                           )}
@@ -2551,11 +2912,10 @@ export default function App() {
                                        <select 
                                          value={settings.appearance.theme}
                                          onChange={(e) => updateSetting('appearance', 'theme', e.target.value)}
-                                         className="w-full h-12 bg-slate-950 border border-slate-800 rounded-xl px-4 text-xs text-white outline-none focus:border-primary-main transition-all"
+                                         className="w-full h-12 bg-bg-panel border border-border-app rounded-xl px-4 text-xs text-text-app outline-none focus:border-primary-main transition-all"
                                        >
-                                          <option value="dark">تكتيكي (بصري)</option>
-                                          <option value="military">عسكري (حاد)</option>
-                                          <option value="scientific">تقني (حديث)</option>
+                                          <option value="light">نهاري (فاتح)</option>
+                                          <option value="dark">ليلي (داكن)</option>
                                        </select>
                                     </div>
                                     <div className="space-y-4">
@@ -2640,7 +3000,7 @@ export default function App() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-[2.5rem] p-0 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+              className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-[2.5rem] p-0 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col printable-card"
             >
               <div className="p-8 bg-gradient-to-br from-slate-800/50 to-transparent border-b border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-6">
@@ -2827,7 +3187,10 @@ export default function App() {
                   >
                     تعديل الملف
                   </button>
-                  <button className="h-10 px-6 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all shadow-xl shadow-red-500/20">
+                  <button 
+                    onClick={handlePrint}
+                    className="h-10 px-6 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all shadow-xl shadow-red-500/20"
+                  >
                     طباعة بطاقة أمنية
                   </button>
                 </div>
@@ -2836,6 +3199,309 @@ export default function App() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* USER MODAL */}
+      <AnimatePresence>
+        {isUserModalOpen && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsUserModalOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-bg-panel border border-border-app rounded-[2.5rem] overflow-hidden shadow-2xl"
+              dir="rtl"
+            >
+              <div className="p-8 border-b border-border-app flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-primary-soft flex items-center justify-center">
+                    <User className="w-6 h-6 text-primary-main" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-text-app">{editingUser ? "تعديل بيانات المستخدم" : "إضافة مستخدم جديد"}</h3>
+                    <p className="text-xs text-text-dim mt-1">إدارة صلاحيات الوصول والدخول للمنظومة</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setIsUserModalOpen(false)}
+                  className="p-3 rounded-2xl hover:bg-bg-app transition-all text-text-dim"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-8 space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-2">الإسم الكامل</label>
+                    <input 
+                      value={newUserForm.fullName}
+                      onChange={(e) => setNewUserForm({...newUserForm, fullName: e.target.value})}
+                      className="w-full h-12 bg-bg-app border border-border-app rounded-xl px-4 text-sm focus:border-primary-main outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-2">إسم المستخدم (@)</label>
+                    <input 
+                      value={newUserForm.username}
+                      onChange={(e) => setNewUserForm({...newUserForm, username: e.target.value})}
+                      className="w-full h-12 bg-bg-app border border-border-app rounded-xl px-4 text-sm focus:border-primary-main outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-2">كلمة المرور {editingUser && "(اتركه فارغاً لعدم التغيير)"}</label>
+                    <input 
+                      type="password"
+                      value={newUserForm.password}
+                      onChange={(e) => setNewUserForm({...newUserForm, password: e.target.value})}
+                      className="w-full h-12 bg-bg-app border border-border-app rounded-xl px-4 text-sm focus:border-primary-main outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 mb-2">الرتبة / الدور</label>
+                      <select 
+                        value={newUserForm.role}
+                        onChange={(e) => setNewUserForm({...newUserForm, role: e.target.value})}
+                        className="w-full h-12 bg-bg-app border border-border-app rounded-xl px-4 text-sm focus:border-primary-main outline-none"
+                      >
+                         <option>مدير النظام</option>
+                         <option>محلل بيانات</option>
+                         <option>ملازم أول</option>
+                         <option>نقيب</option>
+                         <option>رائد</option>
+                         <option>مقدم</option>
+                         <option>عقيد</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 mb-2">حالة الحساب</label>
+                      <select 
+                        value={newUserForm.status}
+                        onChange={(e) => setNewUserForm({...newUserForm, status: e.target.value})}
+                        className="w-full h-12 bg-bg-app border border-border-app rounded-xl px-4 text-sm focus:border-primary-main outline-none"
+                      >
+                         <option value="active">نشط</option>
+                         <option value="inactive">معطل</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-8 bg-bg-panel border-t border-border-app flex gap-4">
+                <button 
+                  onClick={() => setIsUserModalOpen(false)}
+                  className="flex-1 h-14 rounded-2xl bg-bg-app text-text-app font-bold text-sm hover:opacity-80 transition-all border border-border-app"
+                >
+                  إلغاء الأمر
+                </button>
+                <button 
+                  onClick={handleSaveUser}
+                  className="flex-1 h-14 rounded-2xl bg-primary-main text-white font-bold text-sm shadow-xl shadow-primary-glow flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+                >
+                  {editingUser ? <Edit className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                  {editingUser ? "تحديث الحساب" : "إنشاء الحساب"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* PRINT MODAL */}
+      <AnimatePresence>
+        {isPrintModalOpen && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsPrintModalOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-bg-panel border border-border-app rounded-[2.5rem] overflow-hidden shadow-2xl"
+              dir="rtl"
+            >
+              <div className="p-8 border-b border-border-app flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-primary-soft flex items-center justify-center">
+                    <Printer className="w-6 h-6 text-primary-main" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-text-app">خيارات طباعة التقرير</h3>
+                    <p className="text-xs text-text-dim mt-1">حدد المعلومات التي ترغب في إدراجها في التقرير الرسمي</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setIsPrintModalOpen(false)}
+                  className="p-3 rounded-2xl hover:bg-bg-app transition-all text-text-dim"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-8 space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  {[
+                    { id: 'includePhoto', label: 'إدراج الصورة الشخصية', icon: User },
+                    { id: 'includeDetails', label: 'إدراج التفاصيل الشخصية', icon: Info },
+                    { id: 'includeRelations', label: 'إدراج شبكة العلاقات', icon: Share2 },
+                    { id: 'includeHistory', label: 'إدراج السوابق العدلية', icon: FileText },
+                    { id: 'includeLocation', label: 'إدراج المواقع الجغرافية', icon: MapPin },
+                    { id: 'includeDanger', label: 'إدراج مستوى الخطورة', icon: ShieldAlert },
+                  ].map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => setPrintOptions(prev => ({ ...prev, [option.id]: !(prev as any)[option.id] }))}
+                      className={`flex items-center gap-3 p-4 rounded-2xl border transition-all text-right ${
+                        (printOptions as any)[option.id] 
+                          ? "bg-primary-soft border-primary-main text-primary-main" 
+                          : "bg-bg-app border-border-app text-text-dim hover:border-text-dim/30"
+                      }`}
+                    >
+                      <option.icon className="w-4 h-4 shrink-0" />
+                      <span className="text-xs font-bold font-sans">{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="bg-bg-app/50 p-4 rounded-2xl border border-dashed border-border-app">
+                  <p className="text-[10px] text-text-dim font-bold uppercase tracking-widest mb-3">إحصائيات التقرير الحالي</p>
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-text-app">عدد السجلات المختارة:</span>
+                    <span className="text-primary-main">{filteredTargets.length} ملف</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold mt-2">
+                    <span className="text-text-app">الفلترة الحالية:</span>
+                    <span className="text-text-dim">{roleFilter === 'الكل' ? 'جميع الأدوار' : roleFilter} / {statusFilter}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-8 bg-bg-panel border-t border-border-app flex gap-4">
+                <button 
+                  onClick={() => setIsPrintModalOpen(false)}
+                  className="flex-1 h-14 rounded-2xl bg-bg-app text-text-app font-bold text-sm hover:opacity-80 transition-all border border-border-app"
+                >
+                  إلغاء الأمر
+                </button>
+                <button 
+                  onClick={() => {
+                    setIsPrintModalOpen(false);
+                    setTimeout(() => window.print(), 500);
+                  }}
+                  className="flex-1 h-14 rounded-2xl bg-primary-main text-white font-bold text-sm shadow-xl shadow-primary-glow flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+                >
+                  <Printer className="w-5 h-5" />
+                  بدء الطباعة
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* HIDDEN PRINT CONTENT */}
+      <div className="print-only" dir="rtl">
+        <div className="report-header">
+           <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>{systemConfig?.title || "درع مكافحة المخدرات"}</h1>
+           <p style={{ fontSize: '12px', letterSpacing: '4px', textTransform: 'uppercase' }}>{systemConfig?.subtitle || "Anti-Drug Shield v2.5"}</p>
+           <p style={{ marginTop: '10px', fontSize: '14px' }}>تقرير فني رقم: {new Date().getTime().toString().slice(-6)} / {new Date().toLocaleDateString('ar-TN')}</p>
+           <div style={{ marginTop: '10px', fontSize: '12px', color: '#666' }}>
+             الموضوع: قائمة المتورطين (الفلترة: {roleFilter} - {statusFilter})
+           </div>
+        </div>
+
+        <table className="report-table">
+          <thead>
+            <tr>
+              {printOptions.includePhoto && <th>الصورة</th>}
+              <th>الاسم واللقب</th>
+              {printOptions.includeDetails && <th>الدور / المهنة</th>}
+              {printOptions.includeLocation && <th>الموقع</th>}
+              <th>الحالة القانونية</th>
+              {printOptions.includeDanger && <th>درجة الخطورة</th>}
+              {printOptions.includeRelations && <th>الارتباطات</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredTargets.map(target => (
+              <tr key={target.id}>
+                {printOptions.includePhoto && (
+                  <td>
+                    <div style={{ width: '40px', height: '40px', border: '1px solid #ccc', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyItems: 'center', fontSize: '14px', fontWeight: 'bold' }}>
+                      {target.name?.charAt(0)}
+                    </div>
+                  </td>
+                )}
+                <td>
+                  <strong>{target.name}</strong>
+                  {target.nickname && <div style={{ fontSize: '10px', color: '#666' }}>الكنية: {target.nickname}</div>}
+                </td>
+                {printOptions.includeDetails && (
+                  <td>
+                    <div>{target.role}</div>
+                    <div style={{ fontSize: '10px', color: '#777' }}>{target.job}</div>
+                  </td>
+                )}
+                {printOptions.includeLocation && <td>{target.location || target.address}</td>}
+                <td>{target.status}</td>
+                {printOptions.includeDanger && (
+                  <td>
+                    <span style={{ color: target.danger === 'مرتفع' ? 'red' : target.danger === 'متوسط' ? 'orange' : 'blue', fontWeight: 'bold' }}>
+                      {target.danger}
+                    </span>
+                  </td>
+                )}
+                {printOptions.includeRelations && (
+                  <td>
+                    <div style={{ fontSize: '9px' }}>
+                      {target.relationships?.map((r: any, i: number) => (
+                        <div key={i}>- {targets.find(t => t.id === r.targetId)?.name} ({r.type})</div>
+                      )) || "بدون روابط"}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {printOptions.includeHistory && (
+          <div style={{ marginTop: '30px' }}>
+             <h3 style={{ borderBottom: '1px solid black', paddingBottom: '5px' }}>ملاحظات السوابق والتدابير</h3>
+             {filteredTargets.map(target => target.priorConvictions && (
+               <div key={target.id} style={{ marginTop: '10px', fontSize: '11px', borderBottom: '1px dashed #eee', paddingBottom: '10px' }}>
+                 <strong>{target.name}:</strong> {target.priorConvictions}
+               </div>
+             ))}
+          </div>
+        )}
+
+        <div style={{ marginTop: '50px', display: 'flex', justifyContent: 'space-between' }}>
+           <div style={{ textAlign: 'center' }}>
+             <p>إمضاء المحقق المسؤول</p>
+             <div style={{ height: '60px' }}></div>
+             <p>............................</p>
+           </div>
+           <div style={{ textAlign: 'center' }}>
+             <p>ختم الإدارة المركزية</p>
+             <div style={{ height: '60px' }}></div>
+             <p>............................</p>
+           </div>
+        </div>
+      </div>
 
       {/* MOBILE NAV */}
       <div className="fixed bottom-0 left-0 right-0 h-20 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 flex justify-around items-center z-50 md:hidden">
